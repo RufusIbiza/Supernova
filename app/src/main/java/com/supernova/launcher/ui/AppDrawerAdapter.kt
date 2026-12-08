@@ -517,6 +517,36 @@ class AppDrawerAdapter(
     private fun rowBinding(inflater: LayoutInflater, parent: ViewGroup) =
         ItemDrawerAppRowBinding.inflate(inflater, parent, false).also { PressScale.attachIcon(it.appIcon) }
 
+    // Redraws the icons of the apps whose badges moved, and the folders',
+    // which sum their members', leaving every other row alone.
+    fun refreshBadges(affected: (LaunchableApp) -> Boolean) {
+        displayItems.forEachIndexed { position, item ->
+            if (item is FolderEntry || (item is Entry && affected(item.app))) {
+                notifyItemChanged(position, BADGE_CHANGED)
+            }
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isEmpty() || payloads.any { it !== BADGE_CHANGED }) {
+            onBindViewHolder(holder, position)
+            return
+        }
+        when (val item = displayItems[position]) {
+            is Entry -> when (holder) {
+                is TileHolder -> holder.rebindIcon(item.app)
+                is RowHolder -> holder.rebindIcon(item.app)
+                else -> onBindViewHolder(holder, position)
+            }
+            is FolderEntry -> when (holder) {
+                is FolderTileHolder -> holder.rebindIcon(item)
+                is FolderRowHolder -> holder.rebindIcon(item)
+                else -> onBindViewHolder(holder, position)
+            }
+            else -> onBindViewHolder(holder, position)
+        }
+    }
+
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (holder) {
             is TileHolder -> holder.bind((displayItems[position] as Entry).app)
@@ -615,6 +645,10 @@ class AppDrawerAdapter(
     inner class TileHolder(private val binding: ItemDrawerAppBinding) : RecyclerView.ViewHolder(binding.root) {
         private val baseIconPx = binding.appIcon.layoutParams.width
 
+        fun rebindIcon(app: LaunchableApp) {
+            bindIcon(binding.appIcon, app)
+        }
+
         fun bind(app: LaunchableApp) {
             applyTileWidth(binding.root)
             binding.appLabel.text = app.label
@@ -634,6 +668,10 @@ class AppDrawerAdapter(
 
     inner class RowHolder(private val binding: ItemDrawerAppRowBinding) : RecyclerView.ViewHolder(binding.root) {
         private val baseIconPx = binding.appIcon.layoutParams.width
+
+        fun rebindIcon(app: LaunchableApp) {
+            bindIcon(binding.appIcon, app)
+        }
 
         fun bind(app: LaunchableApp) {
             binding.appLabel.text = app.label
@@ -655,6 +693,10 @@ class AppDrawerAdapter(
 
     inner class FolderTileHolder(private val binding: ItemDrawerAppBinding) : RecyclerView.ViewHolder(binding.root) {
         private val baseIconPx = binding.appIcon.layoutParams.width
+
+        fun rebindIcon(folder: FolderEntry) {
+            binding.appIcon.setImageDrawable(decorateFolderIcon(folder.icon, folder))
+        }
 
         fun bind(folder: FolderEntry) {
             applyTileWidth(binding.root)
@@ -678,6 +720,10 @@ class AppDrawerAdapter(
 
     inner class FolderRowHolder(private val binding: ItemDrawerAppRowBinding) : RecyclerView.ViewHolder(binding.root) {
         private val baseIconPx = binding.appIcon.layoutParams.width
+
+        fun rebindIcon(folder: FolderEntry) {
+            binding.appIcon.setImageDrawable(decorateFolderIcon(folder.icon, folder))
+        }
 
         fun bind(folder: FolderEntry) {
             binding.appLabel.text = folder.group.name
@@ -785,6 +831,7 @@ class AppDrawerAdapter(
     } ?: 0
 
     companion object {
+        private val BADGE_CHANGED = Any()
         // item_drawer_app's paddingVertical and paddingHorizontal.
         const val TILE_PADDING_V_DP = 12
         const val TILE_PADDING_H_DP = 4

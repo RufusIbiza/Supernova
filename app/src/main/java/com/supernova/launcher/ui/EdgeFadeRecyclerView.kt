@@ -8,8 +8,11 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RenderNode
+import android.os.Build
 import android.graphics.Shader
 import android.util.AttributeSet
+import androidx.annotation.RequiresApi
 import androidx.core.view.children
 import androidx.core.view.isEmpty
 import androidx.recyclerview.widget.RecyclerView
@@ -60,6 +63,11 @@ class EdgeFadeRecyclerView @JvmOverloads constructor(
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     }
 
+    // The list as drawn this frame, replayed for the middle and each faded
+    // edge, so only the edges need an offscreen layer (API 29+).
+    private val content: Any? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RenderNode("edge-fade") else null
+
     override fun draw(canvas: Canvas) {
         val top = fadeTop * strength(hiddenAbove(), fadeTop)
         val bottom = fadeBottom * strength(hiddenBelow(), fadeBottom)
@@ -67,28 +75,71 @@ class EdgeFadeRecyclerView @JvmOverloads constructor(
             super.draw(canvas)
             return
         }
+        // Overlapping fades (a very short list) need the one shared layer.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated &&
+            top + bottom < height
+        ) {
+            drawEdgeLayers(canvas, content as RenderNode, top, bottom)
+            return
+        }
+        val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+        super.draw(canvas)
+        if (top >= 1f) fadeTopEdge(canvas, top)
+        if (bottom >= 1f) fadeBottomEdge(canvas, bottom)
+        canvas.restoreToCount(layer)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun drawEdgeLayers(canvas: Canvas, node: RenderNode, top: Float, bottom: Float) {
+        node.setPosition(0, 0, width, height)
+        val recording = node.beginRecording()
+        try {
+            super.draw(recording)
+        } finally {
+            node.endRecording()
+        }
         val w = width.toFloat()
         val h = height.toFloat()
-        val layer = canvas.saveLayer(0f, 0f, w, h, null)
-        super.draw(canvas)
+        val middleTop = if (top >= 1f) top else 0f
+        val middleBottom = if (bottom >= 1f) h - bottom else h
+        val middle = canvas.save()
+        canvas.clipRect(0f, middleTop, w, middleBottom)
+        canvas.drawRenderNode(node)
+        canvas.restoreToCount(middle)
         if (top >= 1f) {
-            // Clear at the edge, whole a fade's length in.
-            matrix.setScale(1f, top)
-            gradient.setLocalMatrix(matrix)
-            // Set again after each matrix, as View's own fading edges do:
-            // the paint picks the shader's new state up here.
-            paint.shader = gradient
-            canvas.drawRect(0f, 0f, w, top, paint)
+            val layer = canvas.saveLayer(0f, 0f, w, middleTop, null)
+            canvas.clipRect(0f, 0f, w, middleTop)
+            canvas.drawRenderNode(node)
+            fadeTopEdge(canvas, top)
+            canvas.restoreToCount(layer)
         }
         if (bottom >= 1f) {
-            // The same, upside down from the bottom edge.
-            matrix.setScale(1f, -bottom)
-            matrix.postTranslate(0f, h)
-            gradient.setLocalMatrix(matrix)
-            paint.shader = gradient
-            canvas.drawRect(0f, h - bottom, w, h, paint)
+            val layer = canvas.saveLayer(0f, middleBottom, w, h, null)
+            canvas.clipRect(0f, middleBottom, w, h)
+            canvas.drawRenderNode(node)
+            fadeBottomEdge(canvas, bottom)
+            canvas.restoreToCount(layer)
         }
-        canvas.restoreToCount(layer)
+    }
+
+    // Clear at the edge, whole a fade's length in.
+    private fun fadeTopEdge(canvas: Canvas, length: Float) {
+        matrix.setScale(1f, length)
+        gradient.setLocalMatrix(matrix)
+        // Set again after each matrix, as View's own fading edges do:
+        // the paint picks the shader's new state up here.
+        paint.shader = gradient
+        canvas.drawRect(0f, 0f, width.toFloat(), length, paint)
+    }
+
+    // The same, upside down from the bottom edge.
+    private fun fadeBottomEdge(canvas: Canvas, length: Float) {
+        val h = height.toFloat()
+        matrix.setScale(1f, -length)
+        matrix.postTranslate(0f, h)
+        gradient.setLocalMatrix(matrix)
+        paint.shader = gradient
+        canvas.drawRect(0f, h - length, width.toFloat(), h, paint)
     }
 
     // How much of the list is out of sight past the top: the first item's

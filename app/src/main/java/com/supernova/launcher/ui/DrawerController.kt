@@ -2030,12 +2030,32 @@ class DrawerController(
     // it instead, and prepareContent rebuilds on the next open. That is the
     // case that mattered - the counts flow replays on every return to the home
     // screen, and this used to rebuild the whole list each time, while hidden.
-    fun onBadgeChanged() {
+    fun onBadgeChanged(changed: Set<String>) {
         if (isVisible) {
-            notifyContentChanged()
+            refreshBadges(changed)
         } else {
             // Only the rows' badges: the list itself is unchanged.
             badgesStale = true
+        }
+    }
+
+    // `changed` holds the listener's "$userHash/$packageName" keys.
+    private fun refreshBadges(changed: Set<String>) {
+        // Pages kept off screen can't be reached one row at a time.
+        if (currentStyle == DrawerStyle.PAGED_GRID) {
+            notifyContentChanged()
+            return
+        }
+        val catalog = viewModel.appCatalog()
+        fun affected(app: LaunchableApp): Boolean {
+            val user = catalog.userForSerial(app.userSerial) ?: android.os.Process.myUserHandle()
+            return "${user.hashCode()}/${app.packageName}" in changed
+        }
+        adapter.refreshBadges(::affected)
+        val columns = columnCount(viewModel.state.value.prefs)
+        if (viewModel.recentApps(columns).any(::affected)) {
+            frequentRowKey = null
+            updateFrequentRow()
         }
     }
 

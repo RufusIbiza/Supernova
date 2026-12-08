@@ -897,7 +897,7 @@ class LauncherActivity :
         if (dockHits.isNotEmpty() && !redrawDockItems(dockHits)) {
             renderDock(viewModel.state.value, force = true)
         }
-        drawer.onBadgeChanged()
+        drawer.onBadgeChanged(changed)
         activeFolderAdapter?.refreshIcons()
     }
 

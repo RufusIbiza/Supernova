@@ -256,8 +256,15 @@ class AppCatalog(
             if (job.own == null && LARGE_KEY !in job.cacheKey) {
                 dominantColorOf(IconRenderer.bitmapOf(rendered))?.let { dominantColors[job.appKey] = it }
             }
-            profileBadge.on(rendered, job.user).also { iconCache.put(job.cacheKey, it) }
+            profileBadge.on(rendered, job.user).also { remember(job.cacheKey, it) }
         }
+    }
+
+    // Into the memory cache, with its texture upload started now rather than
+    // on the frame that first draws it, in the middle of a scroll.
+    private fun remember(key: String, icon: Drawable) {
+        IconRenderer.bitmapOf(icon)?.prepareToDraw()
+        iconCache.put(key, icon)
     }
 
     // A rendered icon from the disk cache (IconDiskCache), badged and in
@@ -269,7 +276,7 @@ class AppCatalog(
             if (job.own == null && LARGE_KEY !in job.cacheKey) {
                 dominantColorOf(IconRenderer.bitmapOf(stored))?.let { dominantColors[job.appKey] = it }
             }
-            profileBadge.on(stored, job.user).also { iconCache.put(job.cacheKey, it) }
+            profileBadge.on(stored, job.user).also { remember(job.cacheKey, it) }
         }
     }
 
@@ -321,7 +328,7 @@ class AppCatalog(
                 }.getOrNull()
             }
             ?.let { rendered ->
-                profileBadge.on(rendered, job.user).also { iconCache.put(calKey, it) }
+                profileBadge.on(rendered, job.user).also { remember(calKey, it) }
             }
     }
 
