@@ -386,6 +386,10 @@ data class LauncherPrefs(
     // Drop shadow under the folder card. Off flattens it onto the wallpaper,
     // which is what a translucent folder surface usually wants.
     val folderShadow: Boolean = true,
+    // Frosted glass backgrounds (ui/Frost).
+    val folderFrosted: Boolean = false,
+    val drawerFrosted: Boolean = false,
+    val dockFrosted: Boolean = false,
     // VERTICAL scrolls the folder grid; HORIZONTAL, the default, pages it
     // (FolderScroll).
     val folderScroll: FolderScroll = FolderScroll.HORIZONTAL,

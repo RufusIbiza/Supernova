@@ -676,6 +676,11 @@ object SettingsCatalogue {
                     preview = { p, v -> p.copy(dockBgRadius = v, dockBgStyle = DockBgStyle.ROUNDED) }
                 ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(),
                 SettingItem.Toggle(
+                    R.string.dock_frosted,
+                    get = { it.dockFrosted },
+                    set = { viewModel.set(Pref.dockFrosted, it) }
+                ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(),
+                SettingItem.Toggle(
                     R.string.dock_bg_behind_nav,
                     get = { it.dockBgBehindNav },
                     set = { viewModel.set(Pref.dockBgBehindNav, it) }
@@ -895,6 +900,11 @@ object SettingsCatalogue {
                     set = { SurfaceOpacity.set(viewModel, SurfaceId.DRAWER, it) },
                     display = { context.getString(R.string.opacity_percent, it) },
                     preview = { p, v -> SurfaceOpacity.preview(p, SurfaceId.DRAWER, v) }
+                ),
+                SettingItem.Toggle(
+                    R.string.drawer_frosted,
+                    get = { it.drawerFrosted },
+                    set = { viewModel.set(Pref.drawerFrosted, it) }
                 ),
                 SettingItem.Toggle(
                     R.string.drawer_labels,
@@ -1481,6 +1491,11 @@ object SettingsCatalogue {
                     R.string.folder_shadow,
                     get = { it.folderShadow },
                     set = { viewModel.set(Pref.folderShadow, it) }
+                ),
+                SettingItem.Toggle(
+                    R.string.folder_frosted,
+                    get = { it.folderFrosted },
+                    set = { viewModel.set(Pref.folderFrosted, it) }
                 ),
                 rows.choice(
                     R.string.folder_scroll, FolderScroll.entries,

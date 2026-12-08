@@ -217,6 +217,7 @@
     <string name="category_finance">Finance</string>
     <string name="drawer_icon_scale">Icon size</string>
     <string name="drawer_bg_opacity">Background opacity</string>
+    <string name="drawer_frosted">Frosted glass</string>
     <string name="drawer_fast_scroller">Fast scroller</string>
     <string name="drawer_labels">Icon labels</string>
     <string name="drawer_sort">Sort order</string>
@@ -477,6 +478,7 @@
     <string name="dock_bg_behind_nav">Draw behind navigation bar</string>
     <string name="dock_bg_padding">Inset background from edges</string>
     <string name="folder_shadow">Window shadow</string>
+    <string name="folder_frosted">Frosted glass</string>
     <string name="drawer_infinite_scroll">Infinite scroll</string>
     <string name="drawer_page_effect">Page transition effect</string>
     <string name="drawer_transition">Transition animation</string>
@@ -665,6 +667,7 @@
     <string name="dock_bg_style">Dock background</string>
     <string name="dock_bg_opacity">Background opacity</string>
     <string name="dock_bg_radius">Background radius</string>
+    <string name="dock_frosted">Frosted glass</string>
     <string name="dock_labels">Icon labels</string>
     <string name="dock_icon_scale">Icon size</string>
     <!-- The dock's background. -->

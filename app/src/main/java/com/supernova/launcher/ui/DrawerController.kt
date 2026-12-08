@@ -1557,6 +1557,7 @@ class DrawerController(
             view.alpha = alpha
             view.translationY = shift
         }
+        applyBlur(p)
         val scrim = binding.drawerScrim
         // One color fill: its alpha needs no offscreen pass, which a
         // full-screen view at half opacity otherwise takes every frame the
@@ -2548,7 +2549,7 @@ class DrawerController(
         val key = listOf(
             prefs.drawerStyle, prefs.drawerColumns, prefs.drawerRows,
             prefs.drawerColumnsLand, prefs.drawerRowsLand,
-            prefs.drawerBgOpacity,
+            prefs.drawerBgOpacity, prefs.drawerFrosted,
             prefs.drawerFastScroller, prefs.drawerBgColor,
             prefs.styleConfig, prefs.paletteSource, prefs.paletteSeed, prefs.themedIcons,
             prefs.searchBarConfig, prefs.drawerTabBar, prefs.drawerTabStyle, prefs.drawerTabAlign,
@@ -2779,9 +2780,7 @@ class DrawerController(
         syncPages()
         adapter.notifyDataSetChanged()
 
-        // Mutate the shape's color rather than replacing the background, so
-        // bg_drawer's 24dp top corners survive. The resolved DRAWER surface
-        // reproduces the legacy drawerBgColor/drawerBgOpacity pair when no
+        // The resolved DRAWER surface reproduces the legacy drawerBgColor/drawerBgOpacity pair when no
         // style override exists.
         val resolvedDrawer = Styles.resolve(context, prefs).of(SurfaceId.DRAWER)
         // Fast scrollbar: the thumb and its letter bubble follow the accent
@@ -2795,12 +2794,51 @@ class DrawerController(
             track = (FAST_SCROLL_TRACK_ALPHA shl 24) or (resolvedDrawer.text and 0xFFFFFF),
             bubbleText = context.getColor(R.color.onAccent)
         )
-        (binding.drawerSheet.background?.mutate() as? GradientDrawable)?.setColor(resolvedDrawer.surface)
-        // Elevation shadow under a translucent sheet reads as muddy.
-        binding.drawerSheet.elevation =
-            if (resolvedDrawer.surface ushr 24 < 250) 0f else 12f * context.resources.displayMetrics.density
+        applySheetBackground(prefs.drawerFrosted, resolvedDrawer.surface)
 
         updateFastScrollerVisibility()
+    }
+
+    private var sheetFrosted = false
+
+    private fun applySheetBackground(frosted: Boolean, surface: Int) {
+        val sheet = binding.drawerSheet
+        val density = context.resources.displayMetrics.density
+        val blurred = frosted && Frost.blurAvailable(context)
+        if (frosted) {
+            val corner = SHEET_CORNER_DP * density
+            sheet.background = Frost.background(surface, floatArrayOf(corner, corner, 0f, 0f), blurred)
+        } else {
+            if (sheetFrosted) sheet.setBackgroundResource(R.drawable.bg_drawer)
+            // Mutate the shape's color rather than replacing the background,
+            // so bg_drawer's 24dp top corners survive.
+            (sheet.background?.mutate() as? GradientDrawable)?.setColor(surface)
+        }
+        sheetFrosted = frosted
+        // Elevation shadow under a translucent sheet reads as muddy.
+        sheet.elevation = if (frosted || surface ushr 24 < 250) 0f else 12f * density
+    }
+
+    private var blurRadius = 0
+
+    // The wallpaper behind the launcher's window blurs as a frosted drawer
+    // opens over it, in a few steps: each change is a window relayout.
+    private fun applyBlur(p: Float) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
+        val window = (binding.root.context as? android.app.Activity)?.window ?: return
+        val wanted = viewModel.state.value.prefs.drawerFrosted && Frost.blurAvailable(context)
+        val step = if (wanted) (p.coerceIn(0f, 1f) * BLUR_STEPS).toInt() else 0
+        val radius = Frost.blurRadiusPx(context) * step / BLUR_STEPS
+        if (radius == blurRadius) return
+        blurRadius = radius
+        val params = window.attributes
+        params.flags = if (radius > 0) {
+            params.flags or android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+        } else {
+            params.flags and android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+        }
+        params.blurBehindRadius = radius
+        window.attributes = params
     }
 
     // A new layout manager starts at the list's top. A style pass comes with
@@ -3273,6 +3311,9 @@ class DrawerController(
         const val TAB_BUBBLE_ALPHA = 0x3D
 
         fun withAlpha(color: Int, alpha: Int): Int = androidx.core.graphics.ColorUtils.setAlphaComponent(color, alpha)
+        // bg_drawer's top corners, and a frosted drawer's blur steps.
+        const val SHEET_CORNER_DP = 24
+        const val BLUR_STEPS = 6
         // Repeats of the real page list that stand in for a wrap-around.
         const val INFINITE_LOOPS = 200
         // The pager's one view type, and how many built pages wait in its

@@ -2470,7 +2470,7 @@ class LauncherActivity :
 
     private fun applyDockChrome(prefs: LauncherPrefs) {
         val key = listOf(
-            prefs.dockEnabled, prefs.dockBgStyle, prefs.dockBgOpacity, prefs.dockBgRadius,
+            prefs.dockEnabled, prefs.dockBgStyle, prefs.dockBgOpacity, prefs.dockBgRadius, prefs.dockFrosted,
             prefs.dockOverlay, prefs.showScrims,
             prefs.styleConfig, prefs.paletteSource, prefs.paletteSeed, prefs.themedIcons,
             prefs.searchBarConfig, prefs.searchBarWidgetId,
@@ -2669,12 +2669,18 @@ class LauncherActivity :
         )
         val resolvedDock = com.supernova.launcher.ui.theme.Styles.resolve(this, prefs)
             .of(com.supernova.launcher.ui.theme.SurfaceId.DOCK)
-        binding.dockBar.background = when (prefs.dockBgStyle) {
-            DockBgStyle.NONE -> null
-            DockBgStyle.ROUNDED -> dockBackgroundDrawable(
-                resolvedDock, dp(prefs.dockBgRadius).toFloat(), dockBehindNav || dockFullBleed
-            )
-            DockBgStyle.SQUARE -> dockBackgroundDrawable(resolvedDock, 0f, dockBehindNav || dockFullBleed)
+        val dockRadius = if (prefs.dockBgStyle == DockBgStyle.ROUNDED) dp(prefs.dockBgRadius).toFloat() else 0f
+        val squareBottom = dockBehindNav || dockFullBleed
+        binding.dockBar.background = when {
+            prefs.dockBgStyle == DockBgStyle.NONE -> null
+            // Only part of the window, so there is no blur to be had.
+            prefs.dockFrosted -> {
+                val bottom = if (squareBottom) 0f else dockRadius
+                com.supernova.launcher.ui.Frost.background(
+                    resolvedDock.surface, floatArrayOf(dockRadius, dockRadius, bottom, bottom), blurred = false
+                )
+            }
+            else -> dockBackgroundDrawable(resolvedDock, dockRadius, squareBottom)
         }
     }
 
@@ -4439,6 +4445,7 @@ class LauncherActivity :
             showTitle = prefs.folderShowName,
             showCount = prefs.folderShowCount,
             shadow = prefs.folderShadow,
+            frosted = prefs.folderFrosted,
             animate = Animations.enabled(prefs),
             speed = Animations.factor(prefs),
             keepAboveScreenY = dockTopOnScreen(),
@@ -4671,6 +4678,7 @@ class LauncherActivity :
             showTitle = prefs.folderShowName,
             showCount = prefs.folderShowCount,
             shadow = prefs.folderShadow,
+            frosted = prefs.folderFrosted,
             animate = Animations.enabled(prefs),
             speed = Animations.factor(prefs),
             onRename = { newName -> groupName = viewModel.renameGroup(group, newName) },

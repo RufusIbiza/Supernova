@@ -184,6 +184,9 @@ class GlassPainter {
     private fun white(alpha: Float): Int =
         ColorUtils.setAlphaComponent(Color.WHITE, (alpha.coerceIn(0f, 1f) * OPAQUE).roundToInt())
 
+    // The frost grain, repeated, for panes painted elsewhere (ui/Frost).
+    fun grainShader(): Shader = BitmapShader(grainTile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+
     // Light and dark specks at a few percent: a frosted pane's texture. One
     // tile, made once and repeated.
     private val grainTile: Bitmap by lazy {

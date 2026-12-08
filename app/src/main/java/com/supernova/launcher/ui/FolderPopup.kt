@@ -64,6 +64,8 @@ class FolderPopup(private val context: Context) {
         // so the only thing that could cut this shadow off is the card sitting
         // too close to the window's edge, which the margin below covers.
         shadow: Boolean = true,
+        // folderFrosted pref (ui/Frost).
+        frosted: Boolean = false,
         // Animations.enabled: false skips the open/close transition.
         animate: Boolean = true,
         // Duration multiplier from the animation-speed pref.
@@ -190,7 +192,18 @@ class FolderPopup(private val context: Context) {
             }
         }
 
-        if (!shadow) binding.folderCard.elevation = 0f
+        val blurred = frosted && Frost.blurAvailable(context)
+        if (frosted) {
+            val density = context.resources.displayMetrics.density
+            binding.folderCard.background = Frost.background(
+                surfaceColor ?: context.getColor(com.supernova.launcher.R.color.drawerBackground),
+                FloatArray(4) { (cornerRadiiDp?.get(it) ?: DEFAULT_CORNER_DP) * density },
+                blurred
+            )
+        }
+
+        // A shadow shows through a frosted card as a smudge.
+        if (!shadow || frosted) binding.folderCard.elevation = 0f
 
         binding.folderGrid.adapter = adapter
         adapter.submit(members)
@@ -385,7 +398,19 @@ class FolderPopup(private val context: Context) {
         if (immersive) layOutInScreen(popup, binding.root)
         popup.showAtLocation(anchor, Gravity.CENTER, 0, 0)
         if (immersive) layOutBehindBars(binding.root)
+        if (blurred) blurBehind(binding.root)
         return popup
+    }
+
+    // The popup is a window of its own, so the system can blur all that is
+    // behind it. PopupWindow has no setter: the shown window's params take it.
+    private fun blurBehind(root: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val decor = root.rootView
+        val params = decor.layoutParams as? WindowManager.LayoutParams ?: return
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+        params.blurBehindRadius = Frost.blurRadiusPx(context)
+        context.getSystemService(WindowManager::class.java)?.updateViewLayout(decor, params)
     }
 
     // A popup window fits inside the system bars by default, so the
