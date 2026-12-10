@@ -328,8 +328,11 @@
     <string name="icon_glass">Glass background</string>
     <!-- Kinds of glass behind an icon. Clear is see-through glass, not the verb. -->
     <string name="icon_glass_frosted">Frosted</string>
+    <string name="icon_glass_frosted_blurred">Frosted and blurred</string>
     <string name="icon_glass_clear">Clear</string>
+    <string name="icon_glass_blurred">Blurred</string>
     <string name="icon_glass_smoked">Smoked</string>
+    <string name="icon_glass_smoked_blurred">Smoked and blurred</string>
     <string name="icon_swipe_indicator">Mark icons with swipe actions</string>
     <string name="badge_style">Badge style</string>
     <!-- A badge is the mark on an icon whose app has notifications. Dots has no number,
@@ -586,6 +589,7 @@
     <string name="theme_schedule_from">Dark from</string>
     <string name="theme_schedule_until">Dark until</string>
     <string name="themed_icons_autogen">Generate missing themed icons</string>
+    <string name="themed_icon_custom_color">Custom color</string>
     <string name="search_window_mode">Search window style</string>
     <!-- How search opens: on the whole screen, or in a window. -->
     <string name="search_window_immersive">Immersive</string>

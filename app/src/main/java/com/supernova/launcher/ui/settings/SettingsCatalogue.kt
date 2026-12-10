@@ -1563,6 +1563,34 @@ object SettingsCatalogue {
                     set = { viewModel.set(Pref.themedIconsAutogen, it) },
                     visibleIf = { android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU }
                 ).hiddenWhen { needsOn(R.string.themed_icons, !it.themedIcons) }.nested(),
+                SettingItem.Toggle(
+                    R.string.themed_icon_custom_color,
+                    get = { it.themedIconCustomColor },
+                    set = { viewModel.set(Pref.themedIconCustomColor, it) },
+                    visibleIf = { android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU },
+                    subtitleText = { prefs ->
+                        if (prefs.themedIconCustomColor) {
+                            colorLabel(context, prefs.themedIconColor, android.graphics.Color.WHITE)
+                        } else {
+                            null
+                        }
+                    },
+                    onOpen = {
+                        actions.pickColor(
+                            R.string.themed_icon_custom_color,
+                            viewModel.state.value.prefs.themedIconColor,
+                            android.graphics.Color.WHITE
+                        ) { hex ->
+                            viewModel.set(Pref.themedIconColor, hex)
+                            viewModel.set(Pref.themedIconCustomColor, hex.isNotEmpty())
+                        }
+                    },
+                    swatch = { prefs ->
+                        com.supernova.launcher.ui.LabelStyler.parseColor(
+                            prefs.themedIconColor, android.graphics.Color.WHITE
+                        )
+                    }
+                ).hiddenWhen { needsOn(R.string.themed_icons, !it.themedIcons) }.nested(),
                 SettingItem.Row(
                     R.string.icon_pack,
                     // The pack's own label, not the package name the pref

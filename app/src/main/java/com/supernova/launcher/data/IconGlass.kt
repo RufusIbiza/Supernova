@@ -18,13 +18,29 @@ enum class IconGlass(
     // The rim at its brightest, top left.
     val edge: Float,
     // A fine grain across the pane, which is what reads as frost without a blur.
-    val grain: Boolean
+    val grain: Boolean,
+    // Dark smoked base colour instead of the icon's own backing colour.
+    val smoked: Boolean = false,
+    // Real-time backdrop blur behind the icon view where supported (ui/Frost).
+    val blurred: Boolean = false
 ) {
     OFF(tintAlpha = 0f, haze = 0f, sheen = 0f, glow = 0f, edge = 0f, grain = false),
     FROSTED(tintAlpha = 0.55f, haze = 0.18f, sheen = 0.30f, glow = 0.10f, edge = 0.70f, grain = true),
+    FROSTED_BLURRED(
+        tintAlpha = 0.42f, haze = 0.16f, sheen = 0.30f, glow = 0.10f, edge = 0.70f,
+        grain = true, blurred = true
+    ),
     CLEAR(tintAlpha = 0.09f, haze = 0f, sheen = 0.30f, glow = 0.12f, edge = 0.95f, grain = false),
+    BLURRED(
+        tintAlpha = 0.14f, haze = 1f, sheen = 0f, glow = 0f, edge = 0f,
+        grain = false, blurred = true
+    ),
     // Dark glass whatever the app's colour.
-    SMOKED(tintAlpha = 0.50f, haze = 0f, sheen = 0.14f, glow = 0.06f, edge = 0.38f, grain = false);
+    SMOKED(tintAlpha = 0.50f, haze = 0f, sheen = 0.14f, glow = 0.06f, edge = 0.38f, grain = false, smoked = true),
+    SMOKED_BLURRED(
+        tintAlpha = 0.42f, haze = 0f, sheen = 0.14f, glow = 0.06f, edge = 0.38f,
+        grain = false, smoked = true, blurred = true
+    );
 
     // Its name in the store and in a backup, read back leniently.
     object Names : SettingEnumSerializer<IconGlass>("IconGlass", entries, OFF)

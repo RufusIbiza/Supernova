@@ -2809,11 +2809,16 @@ class DrawerController(
     private fun applySheetBackground(frosted: Boolean, surface: Int) {
         val sheet = binding.drawerSheet
         val density = context.resources.displayMetrics.density
-        val blurred = frosted && Frost.blurAvailable(context)
         if (frosted) {
             val corner = SHEET_CORNER_DP * density
-            sheet.background = Frost.background(surface, floatArrayOf(corner, corner, 0f, 0f), blurred)
+            val radii = floatArrayOf(corner, corner, 0f, 0f)
+            val viewBlur = Frost.viewBlurAvailable(context)
+            val blurred = viewBlur || Frost.windowBlurAvailable(context)
+            // Set background first; SemBlurInfo hooks into the view's background.
+            sheet.background = Frost.background(surface, radii, blurred)
+            if (viewBlur) Frost.applyViewBlur(sheet, radii, surface)
         } else {
+            Frost.clearViewBlur(sheet)
             if (sheetFrosted) sheet.setBackgroundResource(R.drawable.bg_drawer)
             // Mutate the shape's color rather than replacing the background,
             // so bg_drawer's 24dp top corners survive.
@@ -2825,14 +2830,33 @@ class DrawerController(
     }
 
     private var blurRadius = 0
+    private var homeRenderBlur = 0f
 
     // The wallpaper behind the launcher's window blurs as a frosted drawer
-    // opens over it, in a few steps: each change is a window relayout.
+    // opens over it (AOSP cross-window blur), and on Android 12+ devices
+    // without per-view backdrop blur, the home views themselves also blur
+    // with RenderEffect as the drawer slides over them.
     private fun applyBlur(p: Float) {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
+        val frosted = viewModel.state.value.prefs.drawerFrosted
+        val progress = p.coerceIn(0f, 1f)
+
+        // Universal Android 12+ fallback: blur home views behind the sliding drawer
+        // when per-view backdrop blur (SemBlurInfo) is not handling it.
+        val wantedRender = frosted && !Frost.viewBlurAvailable(context) && progress > 0f
+        val renderStep = if (wantedRender) (progress * BLUR_STEPS).toInt() else 0
+        val renderRadius = (Frost.blurRadiusPx(context) * renderStep / BLUR_STEPS).toFloat()
+        if (renderRadius != homeRenderBlur) {
+            homeRenderBlur = renderRadius
+            for (view in homeViews) {
+                Frost.applyRenderBlur(view, renderRadius)
+            }
+        }
+
+        // AOSP cross-window blur behind the launcher's window (blurs wallpaper).
         val window = (binding.root.context as? android.app.Activity)?.window ?: return
-        val wanted = viewModel.state.value.prefs.drawerFrosted && Frost.blurAvailable(context)
-        val step = if (wanted) (p.coerceIn(0f, 1f) * BLUR_STEPS).toInt() else 0
+        val wantedWindow = frosted && Frost.windowBlurAvailable(context)
+        val step = if (wantedWindow) (progress * BLUR_STEPS).toInt() else 0
         val radius = Frost.blurRadiusPx(context) * step / BLUR_STEPS
         if (radius == blurRadius) return
         blurRadius = radius

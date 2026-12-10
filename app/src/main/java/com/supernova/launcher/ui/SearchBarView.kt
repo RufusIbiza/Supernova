@@ -120,9 +120,20 @@ class SearchBarView @JvmOverloads constructor(
             if (glass != IconGlass.OFF) {
                 // A see-through bar would show its own shadow through it, and
                 // an outline-only one has no surface to be glass.
-                background = GlassPillDrawable(glass, radius).also { it.alpha = alpha }
+                if (glass.blurred && Frost.viewBlurAvailable(context)) {
+                    val base = if (glass.smoked) IconGlass.SMOKE_COLOR else resolved.surface
+                    val tinted = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                        androidx.core.graphics.ColorUtils.blendARGB(base or Color.BLACK, Color.WHITE, glass.haze),
+                        (glass.tintAlpha * alpha).toInt().coerceIn(0, 255)
+                    )
+                    Frost.applyViewBlur(this, floatArrayOf(radius, radius, radius, radius), tinted)
+                } else {
+                    Frost.clearViewBlur(this)
+                    background = GlassPillDrawable(glass, radius).also { it.alpha = alpha }
+                }
                 elevation = 0f
             } else {
+                Frost.clearViewBlur(this)
                 pill.cornerRadius = radius
                 if (config.wireframe) {
                     pill.setColor(Color.TRANSPARENT)

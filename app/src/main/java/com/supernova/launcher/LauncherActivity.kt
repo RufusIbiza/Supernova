@@ -2756,16 +2756,26 @@ class LauncherActivity :
             .of(com.supernova.launcher.ui.theme.SurfaceId.DOCK)
         val dockRadius = if (prefs.dockBgStyle == DockBgStyle.ROUNDED) dp(prefs.dockBgRadius).toFloat() else 0f
         val squareBottom = dockBehindNav || dockFullBleed
-        binding.dockBar.background = when {
-            prefs.dockBgStyle == DockBgStyle.NONE -> null
-            // Only part of the window, so there is no blur to be had.
+        when {
+            prefs.dockBgStyle == DockBgStyle.NONE -> {
+                com.supernova.launcher.ui.Frost.clearViewBlur(binding.dockBar)
+                binding.dockBar.background = null
+            }
             prefs.dockFrosted -> {
                 val bottom = if (squareBottom) 0f else dockRadius
-                com.supernova.launcher.ui.Frost.background(
-                    resolvedDock.surface, floatArrayOf(dockRadius, dockRadius, bottom, bottom), blurred = false
-                )
+                val radii = floatArrayOf(dockRadius, dockRadius, bottom, bottom)
+                val blurred = com.supernova.launcher.ui.Frost.viewBlurAvailable(this)
+                // Set background first; SemBlurInfo hooks into the view's background.
+                binding.dockBar.background =
+                    com.supernova.launcher.ui.Frost.background(resolvedDock.surface, radii, blurred)
+                if (blurred) {
+                    com.supernova.launcher.ui.Frost.applyViewBlur(binding.dockBar, radii, resolvedDock.surface)
+                }
             }
-            else -> dockBackgroundDrawable(resolvedDock, dockRadius, squareBottom)
+            else -> {
+                com.supernova.launcher.ui.Frost.clearViewBlur(binding.dockBar)
+                binding.dockBar.background = dockBackgroundDrawable(resolvedDock, dockRadius, squareBottom)
+            }
         }
     }
 
@@ -5089,6 +5099,13 @@ class LauncherActivity :
     private fun redrawItemIcon(binding: ItemIconBinding, item: LauncherItem) {
         if (binding.root.getTag(R.id.tag_item_id) != item.id) return
         binding.icon.setImageDrawable(itemIcon(item) {})
+        val prefs = viewModel.state.value.prefs
+        val override = viewModel.overrideFor(item)
+        val box = binding.icon.layoutParams.width.takeIf { it > 0 } ?: binding.icon.width
+        com.supernova.launcher.ui.Frost.applyIconBlur(
+            binding.icon, box.toFloat(), prefs,
+            enabled = prefs.iconGlass.blurred && override?.iconVariant != "ORIGINAL"
+        )
     }
 
     override fun viewForItem(item: LauncherItem): View {
@@ -5106,7 +5123,7 @@ class LauncherActivity :
         val inDock = item.container == ContainerType.DOCK
         val labelVisible = (if (inDock) prefs.dockLabels else prefs.showLabels) &&
             !(override?.hideLabel ?: false)
-        if (inDock) {
+        val iconBox = if (inDock) {
             // The dock splits a fixed width dockCount ways, so scaleX/scaleY
             // here drew outside the slot and was clipped by it. Sizing the box
             // instead means the column measures what it draws, and the dock
@@ -5120,6 +5137,7 @@ class LauncherActivity :
                 dp(DOCK_ITEM_PADDING_H_DP), dp(DOCK_ITEM_PADDING_V_DP),
                 dp(DOCK_ITEM_PADDING_H_DP), dp(DOCK_ITEM_PADDING_V_DP)
             )
+            box
         } else {
             // Sized, not scaled, for the dock's reason: scaleX/scaleY drew a
             // big icon out past its box, where the item's padding cut it
@@ -5131,7 +5149,12 @@ class LauncherActivity :
             // twice the size, over its 2x2 cells.
             val box = desktopIconBoxPx(prefs) * iconSpan(item)
             iconBinding.icon.updateLayoutParams { width = box; height = box }
+            box
         }
+        com.supernova.launcher.ui.Frost.applyIconBlur(
+            iconBinding.icon, iconBox.toFloat(), prefs,
+            enabled = prefs.iconGlass.blurred && override?.iconVariant != "ORIGINAL"
+        )
         val displayLabel = override?.customLabel ?: item.label
         iconBinding.label.text = override?.customLabel ?: item.shownLabel
         LabelStyler.apply(

@@ -681,7 +681,8 @@ class LauncherViewModel(
     // theme change re-tints monochrome icons even though no icon-shape pref moved.
     private fun themedIconSignature(prefs: com.supernova.launcher.data.LauncherPrefs): String {
         val night = isNightMode(prefs)
-        return "${prefs.themedIcons}|${prefs.themedIconsAutogen}|${prefs.paletteSource}|${prefs.paletteSeed}|" +
+        return "${prefs.themedIcons}|${prefs.themedIconsAutogen}|${prefs.themedIconCustomColor}|" +
+            "${prefs.themedIconColor}|${prefs.paletteSource}|${prefs.paletteSeed}|" +
             "${prefs.accentColor}|${prefs.themeMode}|$night"
     }
 
@@ -748,7 +749,12 @@ class LauncherViewModel(
             fallbackSeed = com.supernova.launcher.ui.theme.ThemeEngine.accentColor(app, prefs.accentColor)
         )
         val themed = com.supernova.launcher.ui.theme.ThemedColors
-        return themed.plate(night).of(palette) to themed.glyph(night).of(palette)
+        val defaultPlate = themed.plate(night).of(palette)
+        val defaultGlyph = themed.glyph(night).of(palette)
+        if (!prefs.themedIconCustomColor) return defaultPlate to defaultGlyph
+        val custom = LabelStyler.parseColor(prefs.themedIconColor, android.graphics.Color.WHITE)
+        val customPlate = themed.plate(night).of(com.supernova.launcher.ui.theme.PaletteFactory.fromSeed(custom))
+        return customPlate to custom
     }
 
     fun folderMembers(folderId: String): List<LauncherItem> {

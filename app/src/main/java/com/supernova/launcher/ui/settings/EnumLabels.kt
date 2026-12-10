@@ -322,8 +322,11 @@ object EnumLabels {
     fun of(glass: IconGlass): Int = when (glass) {
         IconGlass.OFF -> R.string.mode_off
         IconGlass.FROSTED -> R.string.icon_glass_frosted
+        IconGlass.FROSTED_BLURRED -> R.string.icon_glass_frosted_blurred
         IconGlass.CLEAR -> R.string.icon_glass_clear
+        IconGlass.BLURRED -> R.string.icon_glass_blurred
         IconGlass.SMOKED -> R.string.icon_glass_smoked
+        IconGlass.SMOKED_BLURRED -> R.string.icon_glass_smoked_blurred
     }
 
     @StringRes

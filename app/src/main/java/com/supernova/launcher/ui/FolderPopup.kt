@@ -192,14 +192,16 @@ class FolderPopup(private val context: Context) {
             }
         }
 
-        val blurred = frosted && Frost.blurAvailable(context)
+        val density = context.resources.displayMetrics.density
+        val radii = FloatArray(4) { (cornerRadiiDp?.get(it) ?: DEFAULT_CORNER_DP) * density }
+        val viewBlur = frosted && Frost.viewBlurAvailable(context)
+        val windowBlurred = frosted && !viewBlur && Frost.windowBlurAvailable(context)
+        val renderBlurred = frosted && !viewBlur && !windowBlurred && Frost.renderBlurAvailable()
+        val blurred = viewBlur || windowBlurred || renderBlurred
         if (frosted) {
-            val density = context.resources.displayMetrics.density
-            binding.folderCard.background = Frost.background(
-                surfaceColor ?: context.getColor(com.supernova.launcher.R.color.drawerBackground),
-                FloatArray(4) { (cornerRadiiDp?.get(it) ?: DEFAULT_CORNER_DP) * density },
-                blurred
-            )
+            val bgColor = surfaceColor ?: context.getColor(com.supernova.launcher.R.color.drawerBackground)
+            binding.folderCard.background = Frost.background(bgColor, radii, blurred)
+            if (viewBlur) Frost.applyViewBlur(binding.folderCard, radii, bgColor)
         }
 
         // A shadow shows through a frosted card as a smudge.
@@ -334,6 +336,7 @@ class FolderPopup(private val context: Context) {
 
         popup.setOnDismissListener {
             closing = true
+            if (renderBlurred) Frost.clearRenderBlur(anchor.rootView)
             // Touches elsewhere still reach the window while it collapses,
             // as outside ones; they are no business of a closed card's.
             popup.setTouchInterceptor(null)
@@ -398,7 +401,8 @@ class FolderPopup(private val context: Context) {
         if (immersive) layOutInScreen(popup, binding.root)
         popup.showAtLocation(anchor, Gravity.CENTER, 0, 0)
         if (immersive) layOutBehindBars(binding.root)
-        if (blurred) blurBehind(binding.root)
+        if (windowBlurred) blurBehind(binding.root)
+        if (renderBlurred) Frost.applyRenderBlur(anchor.rootView, Frost.blurRadiusPx(context).toFloat())
         return popup
     }
 

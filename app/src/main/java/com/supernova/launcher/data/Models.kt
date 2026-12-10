@@ -354,6 +354,9 @@ data class LauncherPrefs(
     // Synthesize a monochrome layer for apps that ship none (D8). On, so
     // Themed icons alone themes every app.
     val themedIconsAutogen: Boolean = true,
+    // Custom glyph colour for themed icons instead of the palette tone.
+    val themedIconCustomColor: Boolean = false,
+    val themedIconColor: String = "",
     // Screen-lock mechanism: ACCESSIBILITY (default) or DEVICE_ADMIN.
     val lockMethod: LockMethod = LockMethod.ACCESSIBILITY,
     val badgeColor: String = "",

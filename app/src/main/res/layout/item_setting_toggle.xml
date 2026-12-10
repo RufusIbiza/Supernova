@@ -38,6 +38,17 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- Optional color swatch to the left of the divider/switch for toggle rows
+         that open a color picker (e.g. Themed icons > Custom color). -->
+    <View
+        android:id="@+id/settingSwatch"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="@dimen/space_sm"
+        android:layout_marginEnd="@dimen/space_md"
+        android:background="@drawable/bg_settings_swatch"
+        android:visibility="gone" />
+
     <!-- A switch with rows nested under it: the Label group's chevron and
          divider, set by the adapter (#227). -->
     <ImageView

@@ -248,6 +248,8 @@ object Pref {
     val iconSwipeIndicator = bool("icon_swipe_indicator")
     val themedIcons = bool("themed_icons")
     val themedIconsAutogen = bool("themed_icons_autogen")
+    val themedIconCustomColor = bool("themed_icon_custom_color")
+    val themedIconColor = text("themed_icon_color")
     val lockMethod = choice("lock_method", LockMethod.entries)
     val badgeColor = text("badge_color")
     val badgePosition = choice("badge_position", BadgePosition.entries)
