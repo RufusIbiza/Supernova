@@ -9,6 +9,17 @@
     <!-- clipChildren off: a corner badge (#250) on a dock icon reaches above
          the dock's top edge. -->
 
+    <!-- Full-screen black backdrop over the wallpaper for the unlock transition
+         (UnlockAnimator); GONE at rest so it costs nothing to draw. -->
+    <View
+        android:id="@+id/unlockScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="@android:color/black"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <!-- Optional status/nav contrast scrims: behind all content, over the
          wallpaper (the wallpaper renders behind the window). -->
     <View

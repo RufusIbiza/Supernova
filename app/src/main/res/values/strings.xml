@@ -1005,6 +1005,7 @@
 
     <!-- Phase 6: launch animation -->
     <string name="launch_animation">App animation</string>
+    <string name="unlock_animation">Unlock animation</string>
     <string name="anim_system">System default</string>
     <!-- How an opening app appears, named for what it looks like. -->
     <string name="anim_adaptive_icon">Adaptive icon</string>

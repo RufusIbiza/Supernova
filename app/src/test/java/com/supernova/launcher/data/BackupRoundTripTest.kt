@@ -127,6 +127,7 @@ class BackupRoundTripTest {
         disableAnimations = true,
         animationSpeed = AnimationSpeed.FAST,
         launchAnimation = LaunchAnimation.SLIDE_UP,
+        unlockAnimation = true,
         hideStatusBar = true,
         darkStatusIcons = StatusBarIcons.LIGHT,
         navBarButtons = NavBarButtons.DARK,

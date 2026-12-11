@@ -513,6 +513,12 @@ object SettingsCatalogue {
                     { it.launchAnimation }, { EnumLabels.of(it) }
                 ) { viewModel.set(Pref.launchAnimation, it) }.waitsOn(R.string.disable_animations, noAnimations)
                     .blockedWhen(phoneAnimationsOff),
+                SettingItem.Toggle(
+                    R.string.unlock_animation,
+                    get = { it.unlockAnimation },
+                    set = { viewModel.set(Pref.unlockAnimation, it) }
+                ).waitsOn(R.string.disable_animations, noAnimations)
+                    .blockedWhen(phoneAnimationsOff),
                 SettingItem.Header(R.string.group_system),
                 // Notification bar / system chrome group (Part E).
                 SettingItem.Toggle(

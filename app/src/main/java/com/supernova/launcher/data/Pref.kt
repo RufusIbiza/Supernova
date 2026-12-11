@@ -353,6 +353,7 @@ object Pref {
     val disableAnimations = bool("disable_animations")
     val animationSpeed = choice("animation_speed", AnimationSpeed.entries)
     val launchAnimation = choice("launch_animation", LaunchAnimation.entries)
+    val unlockAnimation = bool("unlock_animation")
     val hideStatusBar = bool("hide_status_bar")
     val darkStatusIcons = choice("dark_status_icons", StatusBarIcons.entries)
     val transparentNav = bool("transparent_nav")

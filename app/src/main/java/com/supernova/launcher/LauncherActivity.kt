@@ -177,6 +177,9 @@ class LauncherActivity :
     private var drawerKeptBehindLaunch = false
     // Circle's and Adaptive icon's launcher-side part (launchWithAnimation).
     private val launchPrelude by lazy { com.supernova.launcher.ui.LaunchPrelude(binding.root) }
+    // Staggered fly-out home screen unlock transition (unlockAnimation).
+    private val unlockAnimator by lazy { com.supernova.launcher.ui.UnlockAnimator(binding) }
+    private var stoppedAt = 0L
     // The wallpaper's blur behind the drawer and the feed: one per window,
     // each page holding a source of its own.
     private val windowBlur by lazy { com.supernova.launcher.ui.WindowBlur(window) }
@@ -761,8 +764,12 @@ class LauncherActivity :
         // app has to reach this too.
         androidx.core.content.ContextCompat.registerReceiver(
             this, screenOffReceiver,
-            android.content.IntentFilter(Intent.ACTION_SCREEN_OFF),
-            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED
         )
     }
 
@@ -1056,11 +1063,40 @@ class LauncherActivity :
     // Return to default page is on.
     private val screenOffReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
-            privateSpaceCard.cancelPending()
-            com.supernova.launcher.ui.DesktopLock.relockIfPending(viewModel)
-            val keepPage = !viewModel.state.value.prefs.homeReturnToDefaultPage
-            resetToHome(animate = false, keepDrawer = drawerKeptBehindLaunch, keepPage = keepPage)
-            if (drawerKeptBehindLaunch && ::drawer.isInitialized) drawer.resetPosition()
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    privateSpaceCard.cancelPending()
+                    com.supernova.launcher.ui.DesktopLock.relockIfPending(viewModel)
+                    val prefs = viewModel.state.value.prefs
+                    val keepPage = !prefs.homeReturnToDefaultPage
+                    resetToHome(animate = false, keepDrawer = drawerKeptBehindLaunch, keepPage = keepPage)
+                    if (drawerKeptBehindLaunch && ::drawer.isInitialized) drawer.resetPosition()
+                    val editing = ::editMode.isInitialized && editMode.isOpen
+                    val onHomeNow = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) ||
+                        (stoppedAt > 0L && SystemClock.uptimeMillis() - stoppedAt <= 1500L)
+                    if (onHomeNow && prefs.unlockAnimation && Animations.enabled(prefs) &&
+                        !drawerKeptBehindLaunch && !editing && ::binding.isInitialized
+                    ) {
+                        unlockAnimator.stage()
+                    }
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    if (::binding.isInitialized) unlockAnimator.onScreenOn()
+                }
+                Intent.ACTION_USER_PRESENT -> {
+                    unlockAnimator.markUnlocked()
+                    val prefs = viewModel.state.value.prefs
+                    if (unlockAnimator.isStaged &&
+                        lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+                    ) {
+                        if (prefs.unlockAnimation && Animations.enabled(prefs)) {
+                            binding.root.postOnAnimation { unlockAnimator.play(Animations.factor(prefs)) }
+                        } else {
+                            unlockAnimator.resetImmediate()
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -1123,6 +1159,7 @@ class LauncherActivity :
         widgets.stopListening()
         runCatching { unregisterReceiver(dateChangeReceiver) }
         MainStallWatch.stop()
+        stoppedAt = SystemClock.uptimeMillis()
         super.onStop()
     }
 
@@ -1144,12 +1181,35 @@ class LauncherActivity :
         // while the launcher was away; its key skips it otherwise. Only once
         // the dock has been set up from the saved settings.
         if (appliedDockChrome != null) applyDockChrome(viewModel.state.value.prefs)
+        if (::binding.isInitialized && unlockAnimator.isStaged) {
+            val prefs = viewModel.state.value.prefs
+            val locked = getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+            when {
+                unlockAnimator.hasRecentUnlock() && prefs.unlockAnimation && Animations.enabled(prefs) ->
+                    binding.root.postOnAnimation { unlockAnimator.play(Animations.factor(prefs)) }
+                !locked -> unlockAnimator.resetImmediate()
+            }
+        }
     }
 
     override fun onPause() {
         // Home pressed while a circle was still filling, say: that launch is
         // off. One already asked for carries on.
         launchPrelude.cancelPending()
+        // If pausing because the screen is turning off or locking while on the
+        // home screen, stage the unlock transition BEFORE onStop() freezes the
+        // window surface so the last rendered buffer never flashes the resting
+        // icons on wake.
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        val prefs = viewModel.state.value.prefs
+        val editing = ::editMode.isInitialized && editMode.isOpen
+        if ((pm?.isInteractive == false || km?.isKeyguardLocked == true) &&
+            prefs.unlockAnimation && Animations.enabled(prefs) &&
+            !drawerKeptBehindLaunch && !editing && ::binding.isInitialized
+        ) {
+            unlockAnimator.stage()
+        }
         super.onPause()
     }
 
@@ -2340,6 +2400,14 @@ class LauncherActivity :
         // A launched app can restore the status bar; re-hide on return.
         if (hasFocus && (viewModel.state.value.prefs.hideStatusBar || feedHidesStatusBar)) {
             applyStatusBarVisibility(true)
+        }
+        if (hasFocus && ::binding.isInitialized && unlockAnimator.isStaged) {
+            val prefs = viewModel.state.value.prefs
+            if (prefs.unlockAnimation && Animations.enabled(prefs)) {
+                unlockAnimator.play(Animations.factor(prefs))
+            } else {
+                unlockAnimator.resetImmediate()
+            }
         }
     }
 
