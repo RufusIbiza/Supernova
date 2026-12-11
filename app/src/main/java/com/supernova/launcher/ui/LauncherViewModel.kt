@@ -180,6 +180,7 @@ class LauncherViewModel(
     private var appliedSizeNormalize: Boolean? = null
     private var appliedShadow: Boolean? = null
     private var appliedGlass: com.supernova.launcher.data.PaneGlass? = null
+    private var appliedIconGlassBlur: Int? = null
     // Themed-icon colors depend on the whole palette, so track a signature.
     private var appliedThemedSig: String? = null
     private var appliedNight: Boolean? = null
@@ -246,6 +247,7 @@ class LauncherViewModel(
                 val shadowChanged = prefs.iconShadow != appliedShadow
                 val iconGlass = com.supernova.launcher.data.GlassPrefs.icons(prefs)
                 val glassChanged = iconGlass != appliedGlass
+                val glassBlurChanged = prefs.iconGlassBlur != appliedIconGlassBlur
                 val themedSig = themedIconSignature(prefs)
                 val themedChanged = themedSig != appliedThemedSig
                 val resolution = iconResolution(prefs)
@@ -256,7 +258,7 @@ class LauncherViewModel(
                 val nightChanged = night != appliedNight
                 val changes = listOf(
                     packChanged, shapeChanged, normalizeChanged, sizeNormalizeChanged, shadowChanged,
-                    glassChanged, themedChanged, resolutionChanged, largeResolutionChanged, nightChanged
+                    glassChanged, glassBlurChanged, themedChanged, resolutionChanged, largeResolutionChanged, nightChanged
                 )
                 if (changes.none { it }) return@collect
                 appliedResolution = resolution
@@ -268,6 +270,7 @@ class LauncherViewModel(
                 appliedSizeNormalize = prefs.iconNormalization
                 appliedShadow = prefs.iconShadow
                 appliedGlass = iconGlass
+                appliedIconGlassBlur = prefs.iconGlassBlur
                 appliedThemedSig = themedSig
                 appliedNight = night
                 // A themed-color change that dropped no icon (Themed icons
@@ -294,7 +297,7 @@ class LauncherViewModel(
                     if (largeResolutionChanged) catalog.applyLargeIconResolution(largeResolution)
                     lookChanged || packChanged || shapeChanged || normalizeChanged ||
                         sizeNormalizeChanged || shadowChanged ||
-                        glassChanged || resolutionChanged || largeResolutionChanged
+                        glassChanged || glassBlurChanged || resolutionChanged || largeResolutionChanged
                 }
                 // The first emission is the startup configuration: it applies
                 // it and stops there, leaving the enumeration, the warm and
@@ -682,7 +685,8 @@ class LauncherViewModel(
     // theme change re-tints monochrome icons even though no icon-shape pref moved.
     private fun themedIconSignature(prefs: com.supernova.launcher.data.LauncherPrefs): String {
         val night = isNightMode(prefs)
-        return "${prefs.themedIcons}|${prefs.themedIconsAutogen}|${prefs.paletteSource}|${prefs.paletteSeed}|" +
+        return "${prefs.themedIcons}|${prefs.themedIconsAutogen}|${prefs.themedIconCustomColor}|" +
+            "${prefs.themedIconColor}|${prefs.paletteSource}|${prefs.paletteSeed}|" +
             "${prefs.accentColor}|${prefs.themeMode}|$night"
     }
 
@@ -749,7 +753,12 @@ class LauncherViewModel(
             fallbackSeed = com.supernova.launcher.ui.theme.ThemeEngine.accentColor(app, prefs.accentColor)
         )
         val themed = com.supernova.launcher.ui.theme.ThemedColors
-        return themed.plate(night).of(palette) to themed.glyph(night).of(palette)
+        val defaultPlate = themed.plate(night).of(palette)
+        val defaultGlyph = themed.glyph(night).of(palette)
+        if (!prefs.themedIconCustomColor) return defaultPlate to defaultGlyph
+        val custom = LabelStyler.parseColor(prefs.themedIconColor, android.graphics.Color.WHITE)
+        val customPlate = themed.plate(night).of(com.supernova.launcher.ui.theme.PaletteFactory.fromSeed(custom))
+        return customPlate to custom
     }
 
     fun folderMembers(folderId: String): List<LauncherItem> {

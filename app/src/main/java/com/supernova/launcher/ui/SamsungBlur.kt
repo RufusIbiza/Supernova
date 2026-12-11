@@ -180,4 +180,51 @@ object SamsungBlur {
             if (radius == 0) clear(view) else apply(view, radius, color, radiiPx)
         }
     }
+
+    // Applies or clears real-time backdrop blur behind an icon view, clipped
+    // to the active icon shape's corner radii.
+    fun applyIconBlur(
+        view: View,
+        sizePx: Float,
+        prefs: com.supernova.launcher.data.LauncherPrefs,
+        enabled: Boolean = prefs.iconGlass != com.supernova.launcher.data.IconGlass.OFF && prefs.iconGlassBlur > 0
+    ) {
+        if (!enabled || !isSupported(view.context) || sizePx <= 0f) {
+            clear(view)
+            return
+        }
+        val share = prefs.iconGlassBlur.coerceAtMost(com.supernova.launcher.data.Pref.BG_BLUR_MAX) /
+            com.supernova.launcher.data.Pref.BG_BLUR_MAX.toFloat()
+        val radiusPx = (WindowBlur.MAX_RADIUS_DP * view.resources.displayMetrics.density * share).roundToInt()
+        if (radiusPx <= 0) {
+            clear(view)
+            return
+        }
+        val radii = iconCornerRadii(prefs.iconShape, sizePx, prefs.iconShapeCustom)
+        apply(view, radiusPx, color = 0, radiiPx = radii)
+    }
+
+    // Corner radii [TL, TR, BR, BL] approximating an IconShape for backdrop blur clipping.
+    fun iconCornerRadii(
+        shape: com.supernova.launcher.data.IconShape,
+        sizePx: Float,
+        customRaw: String = ""
+    ): FloatArray = when (shape) {
+        com.supernova.launcher.data.IconShape.CIRCLE -> FloatArray(4) { sizePx * 0.5f }
+        com.supernova.launcher.data.IconShape.SQUIRCLE -> FloatArray(4) { sizePx * 0.38f }
+        com.supernova.launcher.data.IconShape.ROUNDED_SQUARE -> FloatArray(4) { sizePx * 0.22f }
+        com.supernova.launcher.data.IconShape.SQUARE -> FloatArray(4) { 0f }
+        com.supernova.launcher.data.IconShape.TEARDROP -> {
+            val r = sizePx * 0.5f
+            floatArrayOf(r, r, sizePx * 0.12f, r)
+        }
+        com.supernova.launcher.data.IconShape.CROP -> FloatArray(4) { sizePx * 0.08f }
+        com.supernova.launcher.data.IconShape.SYSTEM -> FloatArray(4) { sizePx * 0.30f }
+        com.supernova.launcher.data.IconShape.CUSTOM -> {
+            val spec = com.supernova.launcher.data.CustomShapeSpec.decode(customRaw)
+            val half = sizePx * 0.5f
+            FloatArray(4) { i -> half * spec.radiusAt(i) / 100f }
+        }
+        else -> FloatArray(4) { sizePx * 0.35f }
+    }
 }

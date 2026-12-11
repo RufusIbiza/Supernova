@@ -395,31 +395,37 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
                     else -> binding.settingSwitch.toggle()
                 }
             }
-            bindNest(nest)
+            val swatchColor = item.swatch?.invoke(prefs)
+            binding.settingSwatch.visibility = if (swatchColor != null) View.VISIBLE else View.GONE
+            if (swatchColor != null) {
+                binding.settingSwatch.backgroundTintList = ColorStateList.valueOf(swatchColor)
+            }
+            bindNest(nest, hasSwatch = swatchColor != null)
             // A row that opens something leaves the switch its own taps; on
             // the rest the whole row is the switch. Set both ways: rows are
             // reused.
             val ownTaps = (open != null || nest != null) && waitsFor == null
             binding.settingSwitch.isClickable = ownTaps
             binding.settingSwitch.isFocusable = ownTaps
-            bindGreyed(blocked != null, waitsFor != null)
+            bindGreyed(blocked != null, waitsFor != null, swatchDim = swatchColor != null && !item.get(prefs))
         }
 
         // Greyed: the title and switch fade, the reason stays readable. A
         // row waiting on another fades whole and still takes the tap.
-        private fun bindGreyed(blocked: Boolean, waiting: Boolean) {
+        private fun bindGreyed(blocked: Boolean, waiting: Boolean, swatchDim: Boolean = false) {
             val alpha = if (blocked || waiting) BLOCKED_ALPHA else 1f
             binding.settingTitle.alpha = alpha
             binding.settingSubtitle.alpha = if (waiting) BLOCKED_ALPHA else 1f
             binding.settingSwitch.alpha = alpha
             binding.settingDivider.alpha = alpha
+            binding.settingSwatch.alpha = if (blocked || waiting || swatchDim) BLOCKED_ALPHA else 1f
             binding.settingSwitch.isEnabled = !blocked && !waiting
             binding.root.isEnabled = !blocked
         }
 
         // As the Label group: a chevron while there is something to open,
         // and a divider before the switch even while there isn't.
-        private fun bindNest(nest: Nest?) {
+        private fun bindNest(nest: Nest?, hasSwatch: Boolean = false) {
             val context = binding.root.context
             binding.settingChevron.visibility = when {
                 nest == null -> View.GONE
@@ -427,10 +433,10 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
                 else -> View.INVISIBLE
             }
             binding.settingChevron.rotation = if (nest?.expanded == true) CHEVRON_OPEN_DEGREES else 0f
-            binding.settingDivider.visibility = if (nest == null) View.GONE else View.VISIBLE
+            binding.settingDivider.visibility = if (nest == null && !hasSwatch) View.GONE else View.VISIBLE
             val params = binding.settingSwitch.layoutParams as ViewGroup.MarginLayoutParams
             params.marginStart = context.resources.getDimensionPixelSize(
-                if (nest == null) R.dimen.space_md else R.dimen.space_sm
+                if (nest == null && !hasSwatch) R.dimen.space_md else R.dimen.space_sm
             )
             binding.settingSwitch.layoutParams = params
             val state = if (nest?.opens == true) {

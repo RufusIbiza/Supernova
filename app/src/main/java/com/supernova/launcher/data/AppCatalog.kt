@@ -712,7 +712,12 @@ class AppCatalog(
         }.getOrNull()
     }
 
-    fun renderActionTile(tile: Drawable): Drawable = renderThemedDrawable(tile) ?: tile
+    fun renderActionTile(tile: Drawable): Drawable = synchronized(renderLock) {
+        val source = if (themedIcons) themedIcon(tile, force = true) ?: tile else tile
+        runLogged("render action tile") {
+            iconRenderer.render(source, null, iconShape, customShapeSpec)
+        }.getOrNull() ?: tile
+    }
 
     // An app's icon as the launcher shows it everywhere else, for lists that
     // name an app rather than one of its activities (the widget sheet): its

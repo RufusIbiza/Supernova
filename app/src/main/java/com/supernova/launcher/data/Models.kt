@@ -364,6 +364,9 @@ data class LauncherPrefs(
     // The colour over the icons' glass as ARGB hex, its opacity in it;
     // "" = none.
     val iconGlassTint: String = "",
+    // Background blur behind glass icons, 0 (off) to 100 (strongest), on
+    // phones with One UI per-view window blur (SamsungBlur).
+    val iconGlassBlur: Int = 0,
     // A short bar under any icon that has a swipe action bound. An icon swipe
     // is invisible without it, so it stays on by default; it only ever draws
     // on icons that actually carry one.
@@ -373,6 +376,9 @@ data class LauncherPrefs(
     // Synthesize a monochrome layer for apps that ship none (D8). On, so
     // Themed icons alone themes every app.
     val themedIconsAutogen: Boolean = true,
+    // Custom glyph colour for themed icons instead of the palette tone.
+    val themedIconCustomColor: Boolean = false,
+    val themedIconColor: String = "",
     // Screen-lock mechanism: ACCESSIBILITY (default) or DEVICE_ADMIN.
     val lockMethod: LockMethod = LockMethod.ACCESSIBILITY,
     val badgeColor: String = "",

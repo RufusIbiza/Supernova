@@ -589,6 +589,7 @@
     <string name="theme_schedule_from">Dark from</string>
     <string name="theme_schedule_until">Dark until</string>
     <string name="themed_icons_autogen">Generate missing themed icons</string>
+    <string name="themed_icon_custom_color">Custom color</string>
     <string name="search_window_mode">Search window style</string>
     <!-- How search opens: on the whole screen, or in a window. -->
     <string name="search_window_immersive">Immersive</string>
@@ -915,6 +916,7 @@
     <string name="search_bar_shadow">Shadow</string>
     <!-- These three name the hint in a search bar: use the same word as search_hint. -->
     <string name="search_bar_hint_text">Show “Search” text</string>
+    <string name="desktop_search_google">Open Google search on tap</string>
     <string name="drawer_bar_hint_text">Show “Search” text</string>
     <string name="search_window_hint_text">Show “Search” text</string>
     <string name="search_recent_searches">Recent searches</string>

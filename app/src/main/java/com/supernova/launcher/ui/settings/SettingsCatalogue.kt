@@ -1266,6 +1266,11 @@ object SettingsCatalogue {
             listOf(
                 SettingItem.Preview(PreviewKind.SEARCH_BAR),
                 desktopBarPlacement(R.string.search_bar_placement),
+                SettingItem.Toggle(
+                    R.string.desktop_search_google,
+                    get = { SearchBarPrefs.desktopBar(it).googleOnTap },
+                    set = { on -> rows.editDesktopBar { it.copy(googleOnTap = on) } }
+                ).waitsOnDesktopBar(),
                 SettingItem.Header(R.string.group_appearance),
                 SettingItem.Slider(
                     R.string.style_corner_radius, min = 0, max = DesktopSearchBarConfig.MAX_RADIUS, step = 2,
@@ -1685,6 +1690,36 @@ object SettingsCatalogue {
                     set = { viewModel.set(Pref.themedIconsAutogen, it) },
                     visibleIf = { android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU }
                 ).hiddenWhen { needsOn(R.string.themed_icons, !it.themedIcons) }.nested(),
+                SettingItem.Toggle(
+                    R.string.themed_icon_custom_color,
+                    get = { it.themedIconCustomColor },
+                    set = { viewModel.set(Pref.themedIconCustomColor, it) },
+                    visibleIf = { android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU },
+                    subtitleText = { prefs ->
+                        if (prefs.themedIconCustomColor) {
+                            colorLabel(context, prefs.themedIconColor, android.graphics.Color.WHITE)
+                        } else {
+                            null
+                        }
+                    },
+                    onOpen = {
+                        actions.pickColor(
+                            ColorPick(
+                                R.string.themed_icon_custom_color,
+                                viewModel.state.value.prefs.themedIconColor,
+                                android.graphics.Color.WHITE
+                            )
+                        ) { hex ->
+                            viewModel.set(Pref.themedIconColor, hex)
+                            viewModel.set(Pref.themedIconCustomColor, hex.isNotEmpty())
+                        }
+                    },
+                    swatch = { prefs ->
+                        com.supernova.launcher.ui.LabelStyler.parseColor(
+                            prefs.themedIconColor, android.graphics.Color.WHITE
+                        )
+                    }
+                ).hiddenWhen { needsOn(R.string.themed_icons, !it.themedIcons) }.nested(),
                 SettingItem.Row(
                     R.string.icon_pack,
                     // The pack's own label, not the package name the pref
@@ -1709,6 +1744,20 @@ object SettingsCatalogue {
                         stored = GlassPrefs::iconStored,
                         write = { viewModel.setAll(GlassPrefs.iconWrites(it)) },
                         prefs = { viewModel.state.value.prefs }
+                    ),
+                    between = listOf(
+                        SettingItem.Slider(
+                            R.string.dock_bg_blur,
+                            min = 0, max = Pref.BG_BLUR_MAX,
+                            step = 5,
+                            get = { it.iconGlassBlur },
+                            set = { viewModel.set(Pref.iconGlassBlur, it) },
+                            display = {
+                                if (it == 0) context.getString(R.string.mode_off)
+                                else context.getString(R.string.opacity_percent, it)
+                            },
+                            visibleIf = { com.supernova.launcher.ui.SamsungBlur.isSupported(context) }
+                        )
                     )
                 ) + listOf(
                 // Bulk undo for per-app and per-folder icon picks.

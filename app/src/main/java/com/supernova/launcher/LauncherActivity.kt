@@ -1838,7 +1838,12 @@ class LauncherActivity :
         // window, would leave a plain drawer with nothing to type in: the
         // bar opens the search window then too (#520).
         binding.desktopSearchBar.onTap = {
-            if (homeBarOpensSearchWindow(viewModel.state.value.prefs)) search.open() else openDrawer(forSearch = true)
+            val prefs = viewModel.state.value.prefs
+            when {
+                SearchBarConfig.decode(prefs.searchBarConfig).desktop.googleOnTap -> openGoogleSearch()
+                homeBarOpensSearchWindow(prefs) -> search.open()
+                else -> openDrawer(forSearch = true)
+            }
         }
         binding.desktopSearchBar.prefs = { viewModel.state.value.prefs }
         binding.desktopSearchBar.onLongPress = { anchor -> showSearchBarMenu(anchor) }
@@ -5290,6 +5295,14 @@ class LauncherActivity :
     private fun redrawItemIcon(binding: ItemIconBinding, item: LauncherItem) {
         if (binding.root.getTag(R.id.tag_item_id) != item.id) return
         binding.icon.setImageDrawable(itemIcon(item) {})
+        val prefs = viewModel.state.value.prefs
+        val override = viewModel.overrideFor(item)
+        val box = binding.icon.layoutParams.width.takeIf { it > 0 } ?: binding.icon.width
+        com.supernova.launcher.ui.SamsungBlur.applyIconBlur(
+            binding.icon, box.toFloat(), prefs,
+            enabled = prefs.iconGlass != com.supernova.launcher.data.IconGlass.OFF &&
+                prefs.iconGlassBlur > 0 && override?.iconVariant != "ORIGINAL"
+        )
     }
 
     override fun viewForItem(item: LauncherItem): View {
@@ -5307,7 +5320,7 @@ class LauncherActivity :
         val inDock = item.container == ContainerType.DOCK
         val labelVisible = (if (inDock) prefs.dockLabels else prefs.showLabels) &&
             !(override?.hideLabel ?: false)
-        if (inDock) {
+        val iconBox = if (inDock) {
             // The dock splits a fixed width dockCount ways, so scaleX/scaleY
             // here drew outside the slot and was clipped by it. Sizing the box
             // instead means the column measures what it draws, and the dock
@@ -5321,6 +5334,7 @@ class LauncherActivity :
                 dp(DOCK_ITEM_PADDING_H_DP), dp(DOCK_ITEM_PADDING_V_DP),
                 dp(DOCK_ITEM_PADDING_H_DP), dp(DOCK_ITEM_PADDING_V_DP)
             )
+            box
         } else {
             // Sized, not scaled, for the dock's reason: scaleX/scaleY drew a
             // big icon out past its box, where the item's padding cut it
@@ -5332,7 +5346,13 @@ class LauncherActivity :
             // twice the size, over its 2x2 cells.
             val box = desktopIconBoxPx(prefs) * iconSpan(item)
             iconBinding.icon.updateLayoutParams { width = box; height = box }
+            box
         }
+        com.supernova.launcher.ui.SamsungBlur.applyIconBlur(
+            iconBinding.icon, iconBox.toFloat(), prefs,
+            enabled = prefs.iconGlass != com.supernova.launcher.data.IconGlass.OFF &&
+                prefs.iconGlassBlur > 0 && override?.iconVariant != "ORIGINAL"
+        )
         val displayLabel = override?.customLabel ?: item.label
         iconBinding.label.text = override?.customLabel ?: item.shownLabel
         LabelStyler.apply(
@@ -5420,6 +5440,22 @@ class LauncherActivity :
         if (label.textSize != sizePx) label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         val wanted = if (roomPx >= linePx * 2) lines else 1
         if (label.maxLines != wanted) label.maxLines = wanted
+    }
+
+    // Launches the Google app's search input directly (Nova-style), falling
+    // back to a generic web-search intent or Supernova's search window.
+    private fun openGoogleSearch() {
+        val googlePkg = "com.google.android.googlequicksearchbox"
+        val attempts = listOf(
+            Intent(android.app.SearchManager.INTENT_ACTION_GLOBAL_SEARCH).setPackage(googlePkg),
+            Intent(Intent.ACTION_WEB_SEARCH).setPackage(googlePkg),
+            Intent(Intent.ACTION_WEB_SEARCH)
+        )
+        for (intent in attempts) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { startActivity(intent) }.isSuccess) return
+        }
+        search.open()
     }
 
     // Whether the home search bar opens the search window rather than the
