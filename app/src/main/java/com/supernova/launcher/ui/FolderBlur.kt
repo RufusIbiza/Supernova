@@ -39,7 +39,12 @@ import kotlin.math.roundToInt
 // down, as it does on any card that isn't the screen's shape.
 //
 // Made only from Android 12 (S), where windows blur what lies behind them.
-class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Context, percent: Int, cornerPx: Float) {
+class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(
+    context: Context,
+    percent: Int,
+    cornerPx: Float,
+    private val fullScreen: Boolean = false
+) {
 
     private val dialog = Dialog(context, android.R.style.Theme_Panel)
     private val window = checkNotNull(dialog.window)
@@ -52,7 +57,7 @@ class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Contex
         !window.windowManager.isCrossWindowBlurEnabled && SamsungBlur.isSupported(context)
     // What Samsung's blur on the root was last given.
     private var samsungRadius = 0
-    private val samsungCorners = FloatArray(CORNERS) { cornerPx }
+    private val samsungCorners = FloatArray(CORNERS) { if (fullScreen) 0f else cornerPx }
     private var ramp: ValueAnimator? = null
     private var level = 0f
     private var gone = false
@@ -68,7 +73,7 @@ class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Contex
         dialog.setContentView(View(context))
         window.setBackgroundDrawable(
             GradientDrawable().apply {
-                cornerRadius = cornerPx
+                cornerRadius = if (fullScreen) 0f else cornerPx
                 setColor(Color.TRANSPARENT)
             }
         )
@@ -92,10 +97,17 @@ class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Contex
         }
         root.pivotX = 0f
         root.pivotY = 0f
-        // Nothing until the first cover lands on a laid-out root.
-        root.scaleX = 0f
-        root.scaleY = 0f
-        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> pending?.let { cover(it) } }
+        if (fullScreen) {
+            // Single full-screen blur layer behind the folder popup; starts
+            // hidden until setProgress() ramps it in with the expand animation.
+            root.alpha = 0f
+            root.visibility = View.INVISIBLE
+        } else {
+            // Nothing until the first cover lands on a laid-out root.
+            root.scaleX = 0f
+            root.scaleY = 0f
+            root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> pending?.let { cover(it) } }
+        }
     }
 
     // Before the card's window is shown, so it lies over this one.
@@ -111,7 +123,7 @@ class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Contex
     // a frame. So while the card moves, an edge moving in keeps the blur a
     // frame's move inside it, the last move taken as the next.
     fun cover(rect: RectF) {
-        if (gone) return
+        if (gone || fullScreen) return
         pending = RectF(rect)
         val view = root
         if (view.width == 0 || view.height == 0) return
@@ -134,6 +146,25 @@ class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Contex
         view.scaleY = blurred.height().coerceAtLeast(0f) / view.height
         view.translationX = blurred.left - left
         view.translationY = blurred.top - top
+    }
+
+    // Drives both the blur radius and alpha smoothly in sync with the folder's
+    // open/close animation progress (0 = closed, 1 = open).
+    fun setProgress(value: Float) {
+        if (gone) return
+        ramp?.cancel()
+        val p = value.coerceIn(0f, 1f)
+        root.alpha = p
+        if (p <= MIN_VISIBLE_PROGRESS) {
+            // Hide the DecorView instead of calling SamsungBlur.clear(root),
+            // which strips the background and can flash a black frame on One UI
+            // right before dialog.dismiss() tears down the window.
+            root.visibility = View.INVISIBLE
+            level = 0f
+            return
+        }
+        if (root.visibility != View.VISIBLE) root.visibility = View.VISIBLE
+        setLevel(p)
     }
 
     fun fadeIn(delayMs: Long, durationMs: Long) = rampTo(1f, delayMs, durationMs) {}
@@ -186,7 +217,9 @@ class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Contex
     }
 
     private fun applySamsung(radius: Int) {
-        val stepped = SamsungBlur.stepped(radius)
+        // Finer 2px steps during folder open/close so the blur ramps smoothly
+        // alongside the card's expand/contract animation.
+        val stepped = if (radius <= 0) 0 else (radius / SAMSUNG_STEP_PX * SAMSUNG_STEP_PX).coerceAtLeast(1)
         if (stepped == samsungRadius) return
         samsungRadius = stepped
         if (stepped == 0) {
@@ -200,5 +233,7 @@ class FolderBlur @RequiresApi(Build.VERSION_CODES.S) constructor(context: Contex
         // Covers further apart than this are a card at rest, not a move.
         const val MOVING_GAP_MS = 50L
         const val CORNERS = 4
+        const val SAMSUNG_STEP_PX = 2
+        const val MIN_VISIBLE_PROGRESS = 0.02f
     }
 }

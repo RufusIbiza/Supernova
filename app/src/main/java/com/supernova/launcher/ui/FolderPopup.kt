@@ -266,13 +266,16 @@ class FolderPopup(private val context: Context) {
         val cornerPx = context.dp((cornerRadiiDp?.min() ?: DEFAULT_WINDOW_RADIUS_DP.toFloat()).coerceAtLeast(0f))
         val blurAsked = if (glass != null && WindowBlur.isSupported(context)) blurPercent else 0
         val blur = if (blurAsked > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            FolderBlur(context, blurPercent, cornerPx)
+            FolderBlur(context, blurPercent, cornerPx, fullScreen = true)
         } else {
             null
         }
         // The root always fills the window so the card can expand from the
         // icon underneath it; WINDOW mode just keeps the scrim transparent.
-        if (immersive) binding.folderScrim.setBackgroundColor(IMMERSIVE_SCRIM)
+        // In IMMERSIVE mode, animate the scrim drawable's own alpha in lockstep
+        // with FolderReveal so the darkening smoothly tracks open and close.
+        val scrimBg = if (immersive) ColorDrawable(IMMERSIVE_SCRIM).apply { alpha = 0 } else null
+        if (scrimBg != null) binding.folderScrim.background = scrimBg
         binding.folderCard.layoutParams = FrameLayout.LayoutParams(
             if (immersive) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -314,14 +317,26 @@ class FolderPopup(private val context: Context) {
             binding.folderCard.animate().cancel()
             val closeMs = (FolderReveal.CLOSE_MS * speed).toLong()
             // The card keeps its color most of the way, so it is seen to go
-            // back into the icon, and fades as it gets there. A full-screen
-            // card's dimming goes with it.
-            val fade = ObjectAnimator.ofFloat(binding.root, View.ALPHA, 0f).apply {
+            // back into the icon, and fades as it gets there; the scrim and
+            // blur smoothly ramp to 0 across the full close via reveal.onFrame.
+            val fade = ObjectAnimator.ofFloat(binding.folderCard, View.ALPHA, 0f).apply {
                 startDelay = (closeMs * FADE_AFTER).toLong()
                 duration = closeMs - startDelay
             }
             return AnimatorSet().apply {
-                reveal?.let { playTogether(it.close(closeMs), fade) } ?: play(fade)
+                val closeReveal = reveal?.close(closeMs)
+                if (closeReveal != null) {
+                    playTogether(closeReveal, fade)
+                } else {
+                    play(fade)
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        scrimBg?.alpha = 0
+                        binding.root.alpha = 0f
+                        blur?.dismiss()
+                    }
+                })
             }
         }
         if (animate) popup.exitTransition = PopupExit(anchor, ::collapse)
@@ -371,8 +386,9 @@ class FolderPopup(private val context: Context) {
 
         popup.setOnDismissListener {
             closing = true
-            // Gone before the card is far from where it opened.
-            blur?.fadeOut(if (animate) (FolderReveal.CLOSE_MS * speed * BLUR_OUT).toLong() else 0L)
+            // When animated with a reveal, collapse() ramps the blur down
+            // smoothly to 0 and dismisses it on completion; otherwise clear now.
+            if (!animate || reveal == null) blur?.dismiss()
             // Touches elsewhere still reach the window while it collapses,
             // as outside ones; they are no business of a closed card's.
             popup.setTouchInterceptor(null)
@@ -391,28 +407,34 @@ class FolderPopup(private val context: Context) {
         fun startExpand() {
             if (!animate) {
                 binding.root.alpha = 1f
+                scrimBg?.alpha = 255
                 coverBlur()
-                blur?.fadeIn(0L, 0L)
+                blur?.setProgress(1f)
                 return
             }
             val opening = FolderReveal(binding.folderCard, anchor, cornerPx)
-            opening.onFrame = ::coverBlur
+            opening.onFrame = { p ->
+                coverBlur()
+                scrimBg?.alpha = (p * 255f).toInt().coerceIn(0, 255)
+                blur?.setProgress(p)
+            }
             reveal = opening
             opening.prepare()
             // With its first frame, as the menus do: a new window takes a few
             // to come up, and most of the opening was over before it showed.
             binding.root.doOnPreDraw {
                 if (closing) return@doOnPreDraw
-                binding.root.animate().alpha(1f).setInterpolator(Motion.OUT)
+                binding.root.alpha = 1f
+                binding.folderCard.alpha = 0f
+                binding.folderCard.animate().alpha(1f).setInterpolator(Motion.OUT)
                     .setDuration((SCRIM_MS * speed).toLong()).start()
                 val openMs = (FolderReveal.OPEN_MS * speed).toLong()
                 opening.open(openMs) {
                     coverBlur()
+                    scrimBg?.alpha = 255
+                    blur?.setProgress(1f)
                     clearKeyboard()
                 }
-                // As the card's contents come in: by then it is a card, not
-                // its icon's round tile.
-                blur?.fadeIn((openMs * BLUR_IN_FROM).toLong(), (openMs * BLUR_IN_FOR).toLong())
             }
         }
 
