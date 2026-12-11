@@ -1753,7 +1753,12 @@ class LauncherActivity :
         // window, would leave a plain drawer with nothing to type in: the
         // bar opens the search window then too (#520).
         binding.desktopSearchBar.onTap = {
-            if (homeBarOpensSearchWindow(viewModel.state.value.prefs)) search.open() else openDrawer(forSearch = true)
+            val prefs = viewModel.state.value.prefs
+            when {
+                SearchBarConfig.decode(prefs.searchBarConfig).desktop.googleOnTap -> openGoogleSearch()
+                homeBarOpensSearchWindow(prefs) -> search.open()
+                else -> openDrawer(forSearch = true)
+            }
         }
         binding.desktopSearchBar.prefs = { viewModel.state.value.prefs }
         binding.desktopSearchBar.onLongPress = { anchor -> showSearchBarMenu(anchor) }
@@ -5242,6 +5247,22 @@ class LauncherActivity :
         if (label.textSize != sizePx) label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
         val wanted = if (roomPx >= linePx * 2) lines else 1
         if (label.maxLines != wanted) label.maxLines = wanted
+    }
+
+    // Launches the Google app's search input directly (Nova-style), falling
+    // back to a generic web-search intent or Supernova's search window.
+    private fun openGoogleSearch() {
+        val googlePkg = "com.google.android.googlequicksearchbox"
+        val attempts = listOf(
+            Intent(android.app.SearchManager.INTENT_ACTION_GLOBAL_SEARCH).setPackage(googlePkg),
+            Intent(Intent.ACTION_WEB_SEARCH).setPackage(googlePkg),
+            Intent(Intent.ACTION_WEB_SEARCH)
+        )
+        for (intent in attempts) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { startActivity(intent) }.isSuccess) return
+        }
+        search.open()
     }
 
     // Whether the home search bar opens the search window rather than the

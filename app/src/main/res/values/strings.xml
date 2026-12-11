@@ -907,6 +907,7 @@
     <string name="search_bar_shadow">Shadow</string>
     <!-- These three name the hint in a search bar: use the same word as search_hint. -->
     <string name="search_bar_hint_text">Show “Search” text</string>
+    <string name="desktop_search_google">Open Google search on tap</string>
     <string name="drawer_bar_hint_text">Show “Search” text</string>
     <string name="search_window_hint_text">Show “Search” text</string>
     <string name="search_bar_chips">Buttons</string>

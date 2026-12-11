@@ -52,7 +52,10 @@ data class DesktopSearchBarConfig(
     val hint: Boolean = true,
     // IconGlass name: the pill as the same glass the icons get - white
     // frost, or dark for Smoked. It takes the place of wireframe and shadow.
-    val glass: String = "OFF"
+    val glass: String = "OFF",
+    // Tapping the home search bar opens Google search directly instead of
+    // the app drawer or Supernova's search window.
+    val googleOnTap: Boolean = false
 ) {
     // These field defaults are what a config that leaves a field out has
     // always meant, so a bar set up before a field existed keeps its look. A

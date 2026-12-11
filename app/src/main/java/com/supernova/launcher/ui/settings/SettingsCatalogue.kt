@@ -1212,6 +1212,11 @@ object SettingsCatalogue {
             listOf(
                 SettingItem.Preview(PreviewKind.SEARCH_BAR),
                 desktopBarPlacement(R.string.search_bar_placement),
+                SettingItem.Toggle(
+                    R.string.desktop_search_google,
+                    get = { SearchBarPrefs.desktopBar(it).googleOnTap },
+                    set = { on -> rows.editDesktopBar { it.copy(googleOnTap = on) } }
+                ).waitsOnDesktopBar(),
                 SettingItem.Header(R.string.group_appearance),
                 SettingItem.Slider(
                     R.string.style_corner_radius, min = 0, max = DesktopSearchBarConfig.MAX_RADIUS, step = 2,
