@@ -138,6 +138,7 @@ object EnumLabels {
         PopupExtraRow.CLOSE_APP -> R.string.popup_row_close_app
         PopupExtraRow.RELAUNCH -> R.string.popup_row_relaunch
         PopupExtraRow.SAVE_APK -> R.string.popup_row_save_apk
+        PopupExtraRow.DRAWER_GROUPS -> R.string.drawer_groups
     }
 
     @StringRes
@@ -322,11 +323,8 @@ object EnumLabels {
     fun of(glass: IconGlass): Int = when (glass) {
         IconGlass.OFF -> R.string.mode_off
         IconGlass.FROSTED -> R.string.icon_glass_frosted
-        IconGlass.FROSTED_BLURRED -> R.string.icon_glass_frosted_blurred
         IconGlass.CLEAR -> R.string.icon_glass_clear
-        IconGlass.BLURRED -> R.string.icon_glass_blurred
         IconGlass.SMOKED -> R.string.icon_glass_smoked
-        IconGlass.SMOKED_BLURRED -> R.string.icon_glass_smoked_blurred
     }
 
     @StringRes

@@ -100,8 +100,7 @@ sealed class SettingItem {
         // tap on the row that opens it while the switch alone toggles.
         val titleText: CharSequence? = null,
         val subtitleText: ((LauncherPrefs) -> CharSequence?)? = null,
-        val onOpen: (() -> Unit)? = null,
-        val swatch: ((LauncherPrefs) -> Int?)? = null
+        val onOpen: (() -> Unit)? = null
     ) : SettingItem()
 
     class Slider(
