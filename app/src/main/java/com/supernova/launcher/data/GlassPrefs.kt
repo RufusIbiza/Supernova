@@ -34,7 +34,7 @@ object GlassPrefs {
     }
 
     // The icons' glass, or null while it is off.
-    fun icons(prefs: LauncherPrefs): PaneGlass? = PaneGlass.of(iconStored(prefs))
+    fun icons(prefs: LauncherPrefs): PaneGlass? = PaneGlass.of(iconStored(prefs))?.copy(rim = prefs.iconGlassRim)
 
     fun iconStored(prefs: LauncherPrefs) = PaneGlass.Stored(prefs.iconGlass, prefs.iconGlassFrost, prefs.iconGlassTint)
 

@@ -60,6 +60,9 @@ data class DesktopSearchBarConfig(
     val glassFrost: Int = 0,
     // The colour over the glass as ARGB hex, its opacity in it; "" = none.
     val glassTint: String = "",
+    // Flat background blur behind the search bar, 0 (off) to 100 (strongest),
+    // on phones with One UI per-view window blur (SamsungBlur).
+    val bgBlur: Int = 0,
     // Tapping the home search bar opens Google search directly instead of
     // the app drawer or Supernova's search window.
     val googleOnTap: Boolean = false

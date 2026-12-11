@@ -30,6 +30,7 @@ class SearchBarView @JvmOverloads constructor(
     var interactive = true
 
     private val pill = GradientDrawable()
+    private val blur = SamsungBlur.Follow(this)
     private val searchIcon = ImageView(context)
     private val hint = TextView(context)
     // Rebuilt from the config's chip list on every style change; the date
@@ -116,22 +117,40 @@ class SearchBarView @JvmOverloads constructor(
             val alpha = (config.alpha.coerceIn(0f, 1f) * 255).toInt()
             foreground = PressScale.ripple(resolved.text, radius)
             val glass = config.pane
-            if (glass != null) {
-                // A see-through bar would show its own shadow through it, and
-                // an outline-only one has no surface to be glass.
-                background = GlassPillDrawable(glass, radius).also { it.alpha = alpha }
+            val blurPx = if (interactive && config.bgBlur > 0 && !config.wireframe && SamsungBlur.isSupported(context)) {
+                val share = config.bgBlur.coerceAtMost(com.supernova.launcher.data.Pref.BG_BLUR_MAX) /
+                    com.supernova.launcher.data.Pref.BG_BLUR_MAX.toFloat()
+                (WindowBlur.MAX_RADIUS_DP * resources.displayMetrics.density * share).toInt()
+            } else {
+                0
+            }
+            if (blurPx > 0) {
+                val fill = if (glass != null) {
+                    if (Color.alpha(glass.tint) != 0) glass.tint else Color.argb((alpha * 0.18f).toInt(), 255, 255, 255)
+                } else {
+                    (alpha shl 24) or (resolved.surface and 0xFFFFFF)
+                }
+                blur.set(blurPx, fill, floatArrayOf(radius, radius, radius, radius))
                 elevation = 0f
             } else {
-                pill.cornerRadius = radius
-                if (config.wireframe) {
-                    pill.setColor(Color.TRANSPARENT)
-                    pill.setStroke(dp(2), (alpha shl 24) or (resolved.text and 0xFFFFFF))
+                blur.stop()
+                if (glass != null) {
+                    // A see-through bar would show its own shadow through it, and
+                    // an outline-only one has no surface to be glass.
+                    background = GlassPillDrawable(glass, radius).also { it.alpha = alpha }
+                    elevation = 0f
                 } else {
-                    pill.setColor((alpha shl 24) or (resolved.surface and 0xFFFFFF))
-                    pill.setStroke(0, 0)
+                    pill.cornerRadius = radius
+                    if (config.wireframe) {
+                        pill.setColor(Color.TRANSPARENT)
+                        pill.setStroke(dp(2), (alpha shl 24) or (resolved.text and 0xFFFFFF))
+                    } else {
+                        pill.setColor((alpha shl 24) or (resolved.surface and 0xFFFFFF))
+                        pill.setStroke(0, 0)
+                    }
+                    if (background !== pill) background = pill
+                    elevation = if (config.shadow) dp(4).toFloat() else 0f
                 }
-                if (background !== pill) background = pill
-                elevation = if (config.shadow) dp(4).toFloat() else 0f
             }
 
             // The magnifier on the left is fixed (set in init), in the

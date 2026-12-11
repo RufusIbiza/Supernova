@@ -49,6 +49,7 @@ class PanePainter internal constructor(private val painter: GlassPainter) {
     // The rim and the top line, edgePx wide, inside mask: drawn last, over
     // whatever lies on the pane (an icon's art).
     fun light(canvas: Canvas, mask: Path, glass: PaneGlass, edgePx: Float) {
+        if (!glass.rim) return
         val bounds = RectF().also { mask.computeBounds(it, true) }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         canvas.withClip(mask) {

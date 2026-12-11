@@ -1285,6 +1285,18 @@ object SettingsCatalogue {
                     set = { v -> rows.editDesktopBar { it.copy(alpha = v / 100f) } },
                     display = { context.getString(R.string.opacity_percent, it) },
                     preview = { p, v -> SearchBarPrefs.withDesktopBar(p) { it.copy(alpha = v / 100f) } }
+                ).waitsOnDesktopBar(),
+                SettingItem.Slider(
+                    R.string.dock_bg_blur,
+                    min = 0, max = Pref.BG_BLUR_MAX,
+                    step = 5,
+                    get = { SearchBarPrefs.desktopBar(it).bgBlur },
+                    set = { v -> rows.editDesktopBar { it.copy(bgBlur = v) } },
+                    display = {
+                        if (it == 0) context.getString(R.string.mode_off)
+                        else context.getString(R.string.opacity_percent, it)
+                    },
+                    visibleIf = { com.supernova.launcher.ui.SamsungBlur.isSupported(context) }
                 ).waitsOnDesktopBar()
             ) + glassRows.rows(
                     GlassRows.Pane(
@@ -1757,6 +1769,11 @@ object SettingsCatalogue {
                                 else context.getString(R.string.opacity_percent, it)
                             },
                             visibleIf = { com.supernova.launcher.ui.SamsungBlur.isSupported(context) }
+                        ),
+                        SettingItem.Toggle(
+                            R.string.icon_glass_rim,
+                            get = { it.iconGlassRim },
+                            set = { viewModel.set(Pref.iconGlassRim, it) }
                         )
                     )
                 ) + listOf(

@@ -326,6 +326,7 @@
     <string name="label_shadow">Label shadow</string>
     <string name="icon_shadow">Icon shadow</string>
     <string name="icon_glass">Glass background</string>
+    <string name="icon_glass_rim">Glass border</string>
     <!-- Kinds of glass behind an icon. Clear is see-through glass, not the verb. -->
     <string name="icon_glass_frosted">Frosted</string>
     <string name="icon_glass_clear">Clear</string>

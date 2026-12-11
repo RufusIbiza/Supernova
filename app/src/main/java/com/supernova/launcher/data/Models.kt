@@ -367,6 +367,8 @@ data class LauncherPrefs(
     // Background blur behind glass icons, 0 (off) to 100 (strongest), on
     // phones with One UI per-view window blur (SamsungBlur).
     val iconGlassBlur: Int = 0,
+    // Lit rim and top highlight border around glass icons; off = flat glass.
+    val iconGlassRim: Boolean = true,
     // A short bar under any icon that has a swipe action bound. An icon swipe
     // is invisible without it, so it stays on by default; it only ever draws
     // on icons that actually carry one.

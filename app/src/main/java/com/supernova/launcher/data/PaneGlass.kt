@@ -7,7 +7,7 @@ import java.util.Locale
 // frosted (FROST_MAX), and the colour over it, its opacity in its alpha
 // (0 = no tint). The icons, the search bars and the open folder's window
 // wear one (PanePainter).
-data class PaneGlass(val frost: Int, val tint: Int) {
+data class PaneGlass(val frost: Int, val tint: Int, val rim: Boolean = true) {
 
     val frostFraction: Float get() = frost.coerceIn(0, FROST_MAX) / FROST_MAX.toFloat()
 

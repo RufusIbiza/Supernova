@@ -51,6 +51,7 @@ class BackupRoundTripTest {
         iconShadow = true,
         iconGlass = IconGlass.SMOKED,
         iconGlassBlur = 50,
+        iconGlassRim = false,
         iconSwipeIndicator = false,
         themedIcons = true,
         themedIconsAutogen = false,
