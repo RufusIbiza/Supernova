@@ -3125,6 +3125,7 @@ class LauncherActivity :
             cards.addWidget()
             return
         }
+        val gestureContract = com.supernova.launcher.ui.GestureNavContract.fromIntent(intent)
         // Home press re-delivers MAIN/HOME to the singleTask instance: drawer
         // and menus close. cameFromBackground separates the two presses that
         // land here: one made on the home screen itself, and one made in another
@@ -3182,6 +3183,59 @@ class LauncherActivity :
         if (onHome && reachedHome && !closed && !drag.isActive) {
             actions.run(HomeButtonAction.effective(prefs.homeButtonAction, prefs.homeSearch))
         }
+        gestureContract?.let(::replyGestureNavContract)
+    }
+
+    // Replies to Android's gesture-navigation return-to-icon contract with the
+    // on-screen bounds of the closing app's icon (or containing folder) on the
+    // current home screen page or dock.
+    private fun replyGestureNavContract(contract: com.supernova.launcher.ui.GestureNavContract) {
+        val state = viewModel.state.value
+        val userSerial = viewModel.appCatalog().serialFor(contract.user)
+        val pkg = contract.componentName.packageName
+        val cls = contract.componentName.className
+        val currentPage = workspaceAdapter.realPage(binding.workspacePager.currentItem)
+        val visibleItems = state.model.items.filter { item ->
+            (item.container == ContainerType.WORKSPACE && item.page == currentPage) ||
+                item.container == ContainerType.DOCK
+        }
+        val target = visibleItems.firstOrNull {
+            it.itemType == ItemType.APP && it.packageName == pkg && it.className == cls &&
+                it.userSerial == userSerial
+        } ?: visibleItems.firstOrNull {
+            (it.itemType == ItemType.APP || it.itemType == ItemType.SHORTCUT) &&
+                it.packageName == pkg && it.userSerial == userSerial
+        } ?: visibleItems.firstOrNull { folder ->
+            folder.itemType == ItemType.FOLDER && viewModel.folderLeaves(folder.id).any { leaf ->
+                leaf.packageName == pkg && leaf.userSerial == userSerial
+            }
+        } ?: return
+
+        val itemView = findItemViewById(target.id) ?: return
+        val iconView = itemView.findViewById<View>(R.id.icon) ?: itemView
+        if (!iconView.isLaidOut || iconView.width == 0 || iconView.height == 0) return
+        val loc = IntArray(2).also(iconView::getLocationOnScreen)
+        val bounds = android.graphics.RectF(
+            loc[0].toFloat(),
+            loc[1].toFloat(),
+            loc[0] + iconView.width * iconView.scaleX,
+            loc[1] + iconView.height * iconView.scaleY
+        )
+        contract.sendEndPosition(bounds)
+    }
+
+    private fun findItemViewById(itemId: String): View? {
+        fun walk(view: View): View? {
+            if (view.getTag(R.id.tag_item_id) == itemId) return view
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    walk(view.getChildAt(i))?.let { return it }
+                }
+            }
+            return null
+        }
+        binding.workspacePager.currentWorkspaceCanvas()?.let { walk(it) }?.let { return it }
+        return walk(binding.dockBar)
     }
 
     // A home press made on the home screen: the launcher was in front, with

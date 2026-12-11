@@ -907,7 +907,7 @@ class AppCatalog(
     // a binder call (Android 14 and below), once per icon resolve before.
     private val serialsByUser = java.util.concurrent.ConcurrentHashMap<UserHandle, Long>()
 
-    private fun serialFor(user: UserHandle): Long =
+    fun serialFor(user: UserHandle): Long =
         serialsByUser.getOrPut(user) { userManager.getSerialNumberForUser(user) }
 
     // The profile the launcher runs in: 0 for the phone's owner, but not
