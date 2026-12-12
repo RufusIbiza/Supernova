@@ -88,6 +88,11 @@ sealed class SettingItem {
     val searchDescription: Int
         get() = (this as? Toggle)?.subtitle?.takeIf { it != 0 } ?: description
 
+    var reset: RowReset? = null
+        private set
+
+    fun resettable(reset: RowReset): SettingItem = apply { this.reset = reset }
+
     class Toggle(
         @StringRes override val title: Int,
         val get: (LauncherPrefs) -> Boolean,
@@ -102,7 +107,11 @@ sealed class SettingItem {
         val subtitleText: ((LauncherPrefs) -> CharSequence?)? = null,
         val onOpen: (() -> Unit)? = null,
         val swatch: ((LauncherPrefs) -> Int?)? = null
-    ) : SettingItem()
+    ) : SettingItem() {
+        init {
+            resettable(RowReset({ a, b -> get(a) != get(b) }) { set(get(it)) })
+        }
+    }
 
     class Slider(
         @StringRes override val title: Int,
@@ -121,6 +130,10 @@ sealed class SettingItem {
         // A note under the bar; null = none.
         val note: ((LauncherPrefs) -> CharSequence?)? = null
     ) : SettingItem() {
+        init {
+            resettable(RowReset({ a, b -> get(a) != get(b) }) { set(get(it)) })
+        }
+
         fun maxFor(prefs: LauncherPrefs): Int = bigGridMax?.takeIf { prefs.labsBigGrid } ?: max
     }
 
@@ -142,7 +155,10 @@ sealed class SettingItem {
             private set
 
         fun withLook(look: RowLook): Row =
-            Row(title, subtitle, onClick, visibleIf, titleText, look).also { it.onLongClick = onLongClick }
+            Row(title, subtitle, onClick, visibleIf, titleText, look).also { row ->
+                row.onLongClick = onLongClick
+                reset?.let { row.resettable(it) }
+            }
 
         fun onLongPress(action: () -> Unit): Row = apply { onLongClick = action }
     }

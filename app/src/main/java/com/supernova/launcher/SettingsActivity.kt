@@ -523,6 +523,17 @@ class SettingsActivity : AppCompatActivity() {
         adapter = SettingsAdapter(previews)
         adapter.onRowTapped = { menuAnchor = it }
         adapter.onShowRow = ::showRow
+        val resets = com.supernova.launcher.ui.settings.SettingsResets(
+            this,
+            viewModel,
+            menu = { anchor, labels, onPick ->
+                menuAnchor = anchor
+                showChoice("", labels, -1, onPick = onPick)
+            },
+            host = { binding.root }
+        )
+        adapter.defaults = resets.defaults
+        adapter.onResetRow = resets::offerRow
 
         val actions = SettingsCatalogue.Actions(
             pickColor = { pick, onPick ->

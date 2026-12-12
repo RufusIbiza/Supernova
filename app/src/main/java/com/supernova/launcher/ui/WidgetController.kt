@@ -720,7 +720,23 @@ class WidgetController(
     private fun applyWidgetCornerRadius(hostView: View) {
         val radiusDp = viewModel.state.value.prefs.widgetCornerRadius
         if (hostView is com.supernova.launcher.widget.SupernovaWidgetHostView) {
-            hostView.cornerRadiusPx = if (radiusDp > 0) activity.dp(radiusDp).toFloat() else 0f
+            val isBlurPanel = hostView.appWidgetInfo?.provider?.className ==
+                com.supernova.launcher.widget.BlurPanelProvider::class.java.name
+            val effectiveDp = if (isBlurPanel && radiusDp <= 0) 24 else radiusDp
+            val cornerPx = if (effectiveDp > 0) activity.dp(effectiveDp).toFloat() else 0f
+            hostView.cornerRadiusPx = cornerPx
+            if (isBlurPanel) {
+                val density = activity.resources.displayMetrics.density
+                val radiusPx = SamsungBlur.radiusPx(65, density)
+                val tint = 0x26FFFFFF
+                if (SamsungBlur.isSupported(activity) && radiusPx > 0) {
+                    SamsungBlur.apply(hostView, radiusPx, tint, FloatArray(4) { cornerPx })
+                } else {
+                    hostView.background = com.supernova.launcher.ui.theme.SurfaceShapes.background(
+                        tint, null, cornerPx
+                    )
+                }
+            }
             return
         }
         if (radiusDp > 0) {

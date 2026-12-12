@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nebula: the Clock widget. The time and date keep themselves current
+     (TextClock); the next alarm is set by ClockWidgetProvider. Straight on
+     the wallpaper, with a shadow to read on any. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetClockRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/space_sm">
+
+    <TextClock
+        android:id="@+id/widgetClockTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:shadowColor="@color/widgetTextShadow"
+        android:shadowDy="1"
+        android:shadowRadius="6"
+        android:textColor="@color/widgetText"
+        android:textSize="56sp" />
+
+    <TextClock
+        android:id="@+id/widgetClockDate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:shadowColor="@color/widgetTextShadow"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:textColor="@color/widgetText"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/widgetClockAlarm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:drawablePadding="@dimen/space_xs"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:shadowColor="@color/widgetTextShadow"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:textColor="@color/widgetTextSecondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

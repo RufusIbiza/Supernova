@@ -36,6 +36,9 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
     // Scrolls to a row of this page and flashes it: where a greyed row's tap
     // leads (SettingItem.waitsOn).
     var onShowRow: ((Int) -> Unit)? = null
+    var defaults: LauncherPrefs? = null
+    var onResetRow: ((SettingItem, View) -> Unit)? = null
+    private val rowLongPress = RowLongPress({ defaults }) { item, view -> onResetRow?.invoke(item, view) }
 
     private var items: List<SettingItem> = emptyList()
     private var visible: List<SettingItem> = emptyList()
@@ -247,9 +250,11 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
             TYPE_TOGGLE -> ToggleHolder(
-                ItemSettingToggleBinding.inflate(inflater, parent, false), ::toggleAccordion, ::showRow
+                ItemSettingToggleBinding.inflate(inflater, parent, false), ::toggleAccordion, ::showRow, rowLongPress
             )
-            TYPE_SLIDER -> SliderHolder(ItemSettingSliderBinding.inflate(inflater, parent, false), previews, ::showRow)
+            TYPE_SLIDER -> SliderHolder(
+                ItemSettingSliderBinding.inflate(inflater, parent, false), previews, ::showRow, rowLongPress
+            )
             TYPE_PREVIEW -> PreviewHolder(ItemSettingPreviewBinding.inflate(inflater, parent, false), previews)
             TYPE_HEADER -> GroupLabelHolder(ItemSettingGroupLabelBinding.inflate(inflater, parent, false))
             TYPE_ACCORDION -> AccordionHolder(ItemSettingAccordionBinding.inflate(inflater, parent, false), ::toggleAccordion)
@@ -263,7 +268,7 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
                 ItemSettingSectionBinding.inflate(inflater, parent, false)
             ) { onRowTapped?.invoke(it) }
             else -> GroupRowHolder(
-                ItemSettingGroupRowBinding.inflate(inflater, parent, false), ::showRow
+                ItemSettingGroupRowBinding.inflate(inflater, parent, false), ::showRow, rowLongPress
             ) { onRowTapped?.invoke(it) }
         }
     }
@@ -359,7 +364,8 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
     private class ToggleHolder(
         private val binding: ItemSettingToggleBinding,
         private val onToggleNest: (Int) -> Unit,
-        private val onShowRow: (Int) -> Unit
+        private val onShowRow: (Int) -> Unit,
+        private val rowLongPress: RowLongPress
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: SettingItem.Toggle, prefs: LauncherPrefs, tiled: Boolean, nest: Nest?) {
             // On a tiled page it is an option of the tiled row above (Theme's
@@ -408,6 +414,7 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
             binding.settingSwitch.isClickable = ownTaps
             binding.settingSwitch.isFocusable = ownTaps
             bindGreyed(blocked != null, waitsFor != null, swatchDim = swatchColor != null && !item.get(prefs))
+            rowLongPress.bind(binding.root, item, prefs)
         }
 
         // Greyed: the title and switch fade, the reason stays readable. A
@@ -461,7 +468,8 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
     private class SliderHolder(
         private val binding: ItemSettingSliderBinding,
         private val previews: PreviewController,
-        private val onShowRow: (Int) -> Unit
+        private val onShowRow: (Int) -> Unit,
+        private val rowLongPress: RowLongPress
     ) : RecyclerView.ViewHolder(binding.root) {
         // The bound item's max: Big grid can raise it, and a value set while
         // it was on keeps its room after it goes off, so a step from there
@@ -515,6 +523,7 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
                 Steppers.hold(binding.stepDown, { step(item, -item.step) }, commit)
                 Steppers.hold(binding.stepUp, { step(item, item.step) }, commit)
             }
+            rowLongPress.bind(binding.root, item, prefs)
         }
 
         // Waiting on another row: all of it fades, the bar ignores touches
@@ -560,6 +569,7 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
     private class GroupRowHolder(
         private val binding: ItemSettingGroupRowBinding,
         private val onShowRow: (Int) -> Unit,
+        private val rowLongPress: RowLongPress,
         private val onTap: (View) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         // The layout's accent tint, which a warning's amber replaces.
@@ -622,8 +632,7 @@ class SettingsAdapter(private val previews: PreviewController) : RecyclerView.Ad
                     true
                 }
             } else {
-                binding.root.setOnLongClickListener(null)
-                binding.root.isLongClickable = false
+                rowLongPress.bind(binding.root, item, prefs)
             }
         }
 

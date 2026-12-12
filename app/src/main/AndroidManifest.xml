@@ -265,6 +265,70 @@
             android:taskAffinity="${applicationId}.applock"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Live blurred glass panel widget. -->
+        <receiver
+            android:name="com.supernova.launcher.widget.BlurPanelProvider"
+            android:exported="false"
+            android:label="@string/widget_blur_panel_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/blur_panel_info" />
+        </receiver>
+
+        <!-- Clock widget: time, date and the next alarm. -->
+        <receiver
+            android:name="com.supernova.launcher.widget.ClockWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_clock_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/clock_widget_info" />
+        </receiver>
+
+        <!-- Calendar widget: today's date and the week's events. -->
+        <receiver
+            android:name="com.supernova.launcher.widget.CalendarWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_calendar_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_widget_info" />
+        </receiver>
+
+        <service
+            android:name="com.supernova.launcher.widget.CalendarWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <service
+            android:name="com.supernova.launcher.widget.CalendarWidgetJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <activity
+            android:name="com.supernova.launcher.widget.CalendarPermissionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="false"
+            android:taskAffinity="${applicationId}.calendarwidget"
+            android:theme="@style/Theme.Supernova.Transparent" />
+
         <!-- Device admin (force-lock only) backing the device-admin screen
              lock method, as an alternative to the accessibility service. -->
         <receiver

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nebula: the Clock and Calendar widgets (widget/ClockWidgetProvider,
+     widget/CalendarWidgetProvider). -->
+<resources>
+    <dimen name="widget_corner_radius">20dp</dimen>
+    <dimen name="widget_padding">14dp</dimen>
+    <color name="widgetText">#FFFFFFFF</color>
+    <color name="widgetTextSecondary">#B3FFFFFF</color>
+    <color name="widgetTextShadow">#66000000</color>
+</resources>

@@ -17,6 +17,16 @@ Built on top of upstream [tanujnotes/Supernova](https://github.com/tanujnotes/Su
   * **Background blur**: Independent flat live blur behind the desktop search bar.
 * **Smooth Full-Screen Folder Blur & Scrim**: Folder open/close transitions animate both the background dimming scrim and a single-pass full-screen live blur 1:1 with the folder reveal animation (with flicker-free close on One UI).
 * **GestureNavContract Return-to-Icon Support**: Implements Android's `gesture_nav_contract_v1` return-to-icon animation handshake for home gestures on supporting launchers/ROMs.
+* **Features Integrated from [jwlei/nebula-launcher](https://github.com/jwlei/nebula-launcher)** (adapted to use Supernova's native live hardware blur):
+  * **Live Popup & Choice Menu Blur** (*Long-press menu → Background blur*): Hardware-blurred long-press context menus and settings choice menus.
+  * **10 New Gesture & Shortcut Actions**: Flashlight, Take screenshot, Power menu, Open camera, Alarms, Play/pause, Next/Previous track, Volume panel, Locked apps, and Search by index.
+  * **External Launcher Action Intents & App Shortcuts**: Expose Supernova actions (`OPEN_SEARCH`, `OPEN_DRAWER`, `OPEN_FEED`, `EXPAND_NOTIFICATIONS`, `DEFAULT_PAGE`, `DESKTOP_PREVIEWS`) to Tasker, edge-gesture apps, and shortcut pickers.
+  * **Multi-Row & Floating Pill Dock** (*Dock*): Up to 3 dock rows, fully round pill shape, configurable floating margin, and negative padding support.
+  * **Folder Padding & Margins** (*Folders*): Independent horizontal/vertical icon padding (including negative values for tighter grids) and card margins.
+  * **Biometric Locked Apps**: Lock apps behind fingerprint/face/PIN, kept separate from hidden apps and accessible from the All tab's menu or via gesture.
+  * **A–Z Search by Index & Alphabet List Fast-Scroller** (*App drawer*): Jump straight to apps by first-letter tiles, or switch the drawer fast-scroller to an A–Z alphabet column on the left or right edge.
+  * **Built-in Widgets**: Live-blurred **Blur panel** widget (powered by `SamsungBlur`), plus **Clock** and **Calendar** widgets.
+  * **Settings Polish**: Long-press any changed setting row to reset it to default (with Undo), plus smoother consecutive drawer tab swipes.
 * All new preferences are included in Supernova's backup export/import.
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"

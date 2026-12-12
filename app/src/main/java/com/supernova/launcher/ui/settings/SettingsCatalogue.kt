@@ -181,7 +181,9 @@ object SettingsCatalogue {
             subtitle = subtitle,
             onClick = { pick(title, values, values.indexOf(current(viewModel.state.value.prefs)), label, onPick) },
             visibleIf = visibleIf
-        )
+        ).apply {
+            resettable(RowReset({ a, b -> current(a) != current(b) }) { onPick(current(it)) })
+        }
 
         // Any color and opacity, in the color sheet the folder plate and the
         // style surfaces use (it had nine fixed colors). The row shows the
@@ -200,7 +202,9 @@ object SettingsCatalogue {
             subtitle = subtitle,
             onClick = { actions.pickColor(ColorPick(title, current(viewModel.state.value.prefs), default), onPick) },
             look = SettingItem.RowLook(swatch = { swatchOf(current(it)) })
-        )
+        ).apply {
+            resettable(RowReset({ a, b -> current(a) != current(b) }) { onPick(current(it)) })
+        }
 
         // Shows the choice now: for rows built by hand and for controls that
         // are not rows (the Label card's font).
