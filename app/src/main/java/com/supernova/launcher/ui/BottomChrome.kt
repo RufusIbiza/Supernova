@@ -27,6 +27,8 @@ internal object BottomChrome {
         val dockBehindNav: Boolean,
         // The dock's background rests on the navigation bar.
         val dockFullBleed: Boolean,
+        // Floating dock's distance from the bottom, in px (null: 10dp).
+        val dockMargin: Int? = null,
         // As laid out, padding included.
         val dockHeight: Int,
         // From the dock's top edge down to its icons' top.
@@ -77,7 +79,7 @@ internal object BottomChrome {
             slot == BarSlot.BELOW_DOCK -> barMargin + dp(SEARCH_BAR_HEIGHT_DP) + barToDock + s.navInset
             s.dockBehindNav -> 0
             s.dockFullBleed -> s.navInset
-            else -> dp(10) + s.navInset
+            else -> (s.dockMargin ?: dp(10)) + s.navInset
         }
         // Where the dock's top edge sits, and the one number everything
         // stacked on the dock is spaced from.

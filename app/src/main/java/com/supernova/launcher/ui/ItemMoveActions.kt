@@ -119,7 +119,7 @@ class ItemMoveActions(private val host: Host) {
     private fun grid(state: LauncherUiState) = AccessibleMoves.Grid(
         state.prefs.gridCols,
         state.prefs.gridRows,
-        if (state.prefs.dockEnabled) state.prefs.dockCount * state.prefs.dockPages else 0
+        if (state.prefs.dockEnabled) com.supernova.launcher.data.DockRows.slots(state.prefs) else 0
     )
 
     private fun offered(itemId: String): List<Move> {

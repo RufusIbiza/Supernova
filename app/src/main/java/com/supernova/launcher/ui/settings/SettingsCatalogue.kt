@@ -676,6 +676,14 @@ object SettingsCatalogue {
                     set = { viewModel.set(Pref.dockPages, it) },
                     display = { it.toString() }
                 ).waitsOn(R.string.dock_enabled, dockOff),
+                SettingItem.Slider(
+                    R.string.dock_rows,
+                    min = 1, max = com.supernova.launcher.data.DockRows.MAX,
+                    get = { com.supernova.launcher.data.DockRows.rows(it) },
+                    set = { viewModel.setDockRows(it) },
+                    display = { it.toString() },
+                    preview = { p, v -> p.copy(dockRows = v) }
+                ).waitsOn(R.string.dock_enabled, dockOff),
                 SettingItem.Toggle(
                     R.string.dock_bg_style,
                     get = { it.dockBgStyle != DockBgStyle.NONE },
@@ -704,6 +712,11 @@ object SettingsCatalogue {
                     },
                     visibleIf = { com.supernova.launcher.ui.SamsungBlur.isSupported(context) }
                 ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(),
+                SettingItem.Toggle(
+                    R.string.dock_bg_pill,
+                    get = { it.dockBgPill },
+                    set = { viewModel.set(Pref.dockBgPill, it) }
+                ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(),
                 SettingItem.Slider(
                     R.string.dock_bg_radius,
                     min = 0, max = 24,
@@ -720,7 +733,20 @@ object SettingsCatalogue {
                     },
                     display = { context.getString(R.string.padding_dp_value, it) },
                     preview = { p, v -> p.copy(dockBgRadius = v, dockBgStyle = DockBgStyle.ROUNDED) }
-                ).hiddenWhen(dockBgHidden).waitsOn(R.string.dock_enabled, dockOff).nested(),
+                ).hiddenWhen { dockBgHidden(it) ?: needsOff(R.string.dock_bg_pill, it.dockBgPill) }
+                    .waitsOn(R.string.dock_enabled, dockOff).nested(),
+                SettingItem.Slider(
+                    R.string.dock_margin,
+                    min = 0, max = Pref.DOCK_MARGIN_MAX,
+                    step = 2,
+                    get = { it.dockMargin },
+                    set = { viewModel.set(Pref.dockMargin, it) },
+                    display = { context.getString(R.string.padding_dp_value, it) },
+                    preview = { p, v -> p.copy(dockMargin = v) }
+                ).hiddenWhen {
+                    dockBgHidden(it) ?: needsOff(R.string.dock_bg_behind_nav, it.dockBgBehindNav)
+                        ?: needsOn(R.string.dock_bg_padding, !it.dockBgPadding)
+                }.waitsOn(R.string.dock_enabled, dockOff).nested(),
                 SettingItem.Toggle(
                     R.string.dock_bg_behind_nav,
                     get = { it.dockBgBehindNav },
@@ -763,7 +789,7 @@ object SettingsCatalogue {
                 }.map { it.waitsOn(R.string.dock_enabled, dockOff) }.toTypedArray(),
                 SettingItem.Slider(
                     R.string.dock_padding_h,
-                    min = 0, max = 48,
+                    min = Pref.PADDING_MIN, max = 48,
                     step = 2,
                     get = { it.dockPaddingH },
                     set = { viewModel.set(Pref.dockPaddingH, it) },
@@ -771,7 +797,7 @@ object SettingsCatalogue {
                 ).waitsOn(R.string.dock_enabled, dockOff),
                 SettingItem.Slider(
                     R.string.dock_padding_v,
-                    min = 0, max = 48,
+                    min = Pref.PADDING_MIN, max = 48,
                     step = 2,
                     get = { it.dockPaddingV },
                     set = { viewModel.set(Pref.dockPaddingV, it) },
@@ -1659,7 +1685,39 @@ object SettingsCatalogue {
                 rows.choice(
                     R.string.folder_scroll, FolderScroll.entries,
                     { it.folderScroll }, { EnumLabels.of(it) }
-                ) { viewModel.set(Pref.folderScroll, it) }
+                ) { viewModel.set(Pref.folderScroll, it) },
+                SettingItem.Slider(
+                    R.string.drawer_padding_h,
+                    min = Pref.PADDING_MIN, max = Pref.DESKTOP_PADDING_MAX,
+                    step = 2,
+                    get = { it.folderPaddingH },
+                    set = { viewModel.set(Pref.folderPaddingH, it) },
+                    display = { context.getString(R.string.padding_dp_value, it) }
+                ),
+                SettingItem.Slider(
+                    R.string.drawer_padding_v,
+                    min = Pref.PADDING_MIN, max = Pref.DESKTOP_PADDING_MAX,
+                    step = 2,
+                    get = { it.folderPaddingV },
+                    set = { viewModel.set(Pref.folderPaddingV, it) },
+                    display = { context.getString(R.string.padding_dp_value, it) }
+                ),
+                SettingItem.Slider(
+                    R.string.folder_margin_h,
+                    min = 0, max = com.supernova.launcher.ui.FolderSpacing.MARGIN_MAX,
+                    step = 2,
+                    get = { it.folderMarginH },
+                    set = { viewModel.set(Pref.folderMarginH, it) },
+                    display = { context.getString(R.string.padding_dp_value, it) }
+                ),
+                SettingItem.Slider(
+                    R.string.folder_margin_v,
+                    min = 0, max = com.supernova.launcher.ui.FolderSpacing.MARGIN_MAX,
+                    step = 2,
+                    get = { it.folderMarginV },
+                    set = { viewModel.set(Pref.folderMarginV, it) },
+                    display = { context.getString(R.string.padding_dp_value, it) }
+                )
             )
         ),
         SettingsSection(

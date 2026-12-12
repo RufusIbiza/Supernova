@@ -212,10 +212,16 @@ data class LauncherPrefs(
     val dockEnabled: Boolean = true,
     // Dock rank space is page * dockCount + slot; extra pages swipe in place.
     val dockPages: Int = 1,
+    // Rows of icons on each dock page, 1 to 3 (DockRows).
+    val dockRows: Int = 1,
     val dockBgStyle: DockBgStyle = DockBgStyle.NONE,
     val dockBgOpacity: Float = 0.3f,
     // The dock background's corner radius, in dp.
     val dockBgRadius: Int = 14,
+    // Pill-shaped dock ends (fully round, overrides dockBgRadius).
+    val dockBgPill: Boolean = false,
+    // Floating dock's distance from the screen edges in dp (default 10dp).
+    val dockMargin: Int = 10,
     // How strongly the wallpaper blurs behind the dock background, 0-100;
     // 0 is off, the default. Only offered on a One UI model that blurs
     // behind views (SamsungBlur).
@@ -413,6 +419,11 @@ data class LauncherPrefs(
     // Drop shadow under the folder card. Off flattens it onto the wallpaper,
     // which is what a translucent folder surface usually wants.
     val folderShadow: Boolean = true,
+    // Open folder icon padding (can be negative to tighten cells) and card margins, in dp.
+    val folderPaddingH: Int = 0,
+    val folderPaddingV: Int = 0,
+    val folderMarginH: Int = com.supernova.launcher.ui.FolderSpacing.MARGIN_DEFAULT,
+    val folderMarginV: Int = com.supernova.launcher.ui.FolderSpacing.MARGIN_DEFAULT,
     // The open folder's window as glass in place of its colour and shadow:
     // OFF, or CLEAR for glass as folderGlassFrost and folderGlassTint set it.
     // FROSTED and SMOKED are the styles it had before those two, read as

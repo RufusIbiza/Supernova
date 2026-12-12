@@ -1008,6 +1008,11 @@
     <string name="action_volume_panel">Volume</string>
     <string name="action_flashlight_unavailable">This phone has no flashlight</string>
     <string name="action_app_unavailable">No app on this phone can open that</string>
+    <string name="dock_rows">Dock rows</string>
+    <string name="dock_bg_pill">Pill shape</string>
+    <string name="dock_margin">Dock margin</string>
+    <string name="folder_margin_h">Horizontal margin</string>
+    <string name="folder_margin_v">Vertical margin</string>
     <string name="settings_launcher_label">Supernova Settings</string>
     <string name="lock_method">Screen lock method</string>
     <string name="lock_method_accessibility">Accessibility service</string>

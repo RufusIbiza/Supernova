@@ -125,7 +125,7 @@ object Pref {
     private const val BADGE_SCALE_MIN = 0.6f
     private const val BADGE_SCALE_MAX = 1.6f
     private const val DOCK_COUNT_MIN = 3
-    private const val DESKTOP_PADDING_MAX = 48
+    const val DESKTOP_PADDING_MAX = 48
     private const val WIDGET_PADDING_MAX = 24
     private const val WIDGET_RADIUS_MAX = 32
     private const val DOCK_BG_RADIUS_MAX = 24
@@ -138,6 +138,8 @@ object Pref {
 
     // Dock pages; the settings slider reads it too.
     const val DOCK_PAGES_MAX = 5
+    const val DOCK_MARGIN_MAX = 32
+    const val PADDING_MIN = -12
 
     // Background blur is a percent; the settings sliders and WindowBlur read it.
     const val BG_BLUR_MAX = 100
@@ -193,9 +195,12 @@ object Pref {
     val desktopAutoRelock = bool("desktop_auto_relock")
     val dockEnabled = bool("dock_enabled")
     val dockPages = int("dock_pages", 1..DOCK_PAGES_MAX)
+    val dockRows = int("dock_rows", 1..DockRows.MAX)
     val dockBgStyle = choice("dock_bg_style", DockBgStyle.entries)
     val dockBgOpacity = float("dock_bg_opacity", 0f..1f)
     val dockBgRadius = int("dock_bg_radius", 0..DOCK_BG_RADIUS_MAX)
+    val dockBgPill = bool("dock_bg_pill")
+    val dockMargin = int("dock_margin", 0..DOCK_MARGIN_MAX)
     val dockBgBlur = int("dock_bg_blur", 0..BG_BLUR_MAX)
     val dockBgBehindNav = bool("dock_bg_behind_nav")
     val dockBgPadding = bool("dock_bg_padding")
@@ -282,6 +287,10 @@ object Pref {
     val folderShowCount = bool("folder_show_count")
     val folderMode = choice("folder_mode", FolderMode.entries)
     val folderShadow = bool("folder_shadow")
+    val folderPaddingH = int("folder_padding_h", PADDING_MIN..DESKTOP_PADDING_MAX)
+    val folderPaddingV = int("folder_padding_v", PADDING_MIN..DESKTOP_PADDING_MAX)
+    val folderMarginH = int("folder_margin_h", 0..com.supernova.launcher.ui.FolderSpacing.MARGIN_MAX)
+    val folderMarginV = int("folder_margin_v", 0..com.supernova.launcher.ui.FolderSpacing.MARGIN_MAX)
     val folderGlass = choice("folder_glass", IconGlass.entries)
     val folderGlassFrost = int("folder_glass_frost", 0..PaneGlass.FROST_MAX)
     val folderGlassTint = text("folder_glass_tint")

@@ -41,6 +41,10 @@ class FolderMemberAdapter(
     // `columns` tiles per page; 0 falls back to match_parent.
     var cellWidthPx: Int = 0
 
+    // Folder padding, per side of each tile (FolderPopup.cellPadPx),
+    // horizontal to vertical, on top of item_icon's own padding.
+    var cellPaddingPx: Pair<Int, Int> = 0 to 0
+
     // A home or dock folder's member swipes (#224): the host attaches its
     // icon-swipe listener to each tile it binds. Unset elsewhere (drawer
     // folders, the private space), where tiles have no swipes.
@@ -94,6 +98,12 @@ class FolderMemberAdapter(
         // than a two-line neighbour's (#346). Icons share the row's top and
         // labels hang below them, as in the dock.
         binding.root.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        // Set outright, not added: tiles come from a pool and may still hold
+        // another folder's padding.
+        val base = parent.resources.getDimensionPixelSize(com.supernova.launcher.R.dimen.space_xs)
+        val h = FolderPopup.tilePadPx(base, cellPaddingPx.first)
+        val v = FolderPopup.tilePadPx(base, cellPaddingPx.second)
+        binding.root.setPadding(h, v, h, v)
         return MemberViewHolder(binding)
     }
 

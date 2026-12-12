@@ -362,6 +362,10 @@ class LauncherRepository(private val context: Context) {
         }
     }
 
+    suspend fun regridDock(count: Int, from: Int, to: Int, pages: Int) {
+        mutate { current -> DockRows.regrid(current, count, from, to, pages) }
+    }
+
     suspend fun moveItemToDock(itemId: String, rank: Int) {
         mutate { current -> movedToDock(current, itemId, rank) }
     }

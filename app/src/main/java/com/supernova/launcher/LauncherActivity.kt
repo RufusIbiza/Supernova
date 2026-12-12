@@ -2465,7 +2465,10 @@ class LauncherActivity :
         // Fewer pages than the one showing: back to the main page.
         if (dockPage >= prefs.dockPages) dockPage = 0
         val dockByRank = viewModel.dockItems().associateBy { it.rank }
-        val rankBase = dockPage * prefs.dockCount
+        val perPage = com.supernova.launcher.data.DockRows.perPage(prefs)
+        binding.dockBar.columns = prefs.dockCount.coerceAtLeast(1)
+        binding.dockBar.rows = com.supernova.launcher.data.DockRows.rows(prefs)
+        val rankBase = dockPage * perPage
         // What each icon column has to work with, so the icon can be sized to
         // its slot rather than overflowing it. The dock's laid-out width is
         // authoritative once there is one; before that the window minus the
@@ -2479,7 +2482,7 @@ class LauncherActivity :
         // swipe across it fell outside it (#547).
         val slotMinHeight = dockColumnHeightPx(prefs) + dp(DOCK_SLOT_PADDING_V_DP * 2)
 
-        repeat(prefs.dockCount) { slotIndex ->
+        repeat(perPage) { slotIndex ->
             val rank = rankBase + slotIndex
             val slot = FrameLayout(this).apply {
                 // No horizontal inset: the LinearLayout already spaces the
@@ -2665,7 +2668,11 @@ class LauncherActivity :
     // width, so its slots stand on the grid's columns; a
     // background floats 10dp in from the edges unless it runs edge to edge.
     private fun dockSideMarginPx(prefs: LauncherPrefs, edgeToEdge: Boolean): Int =
-        if (edgeToEdge || prefs.dockBgStyle == DockBgStyle.NONE) 0 else dp(10)
+        if (edgeToEdge || prefs.dockBgStyle == DockBgStyle.NONE) 0 else dp(prefs.dockMargin)
+
+    // The dock's side padding: a value below 0 is none.
+    private fun dockPadHPx(prefs: LauncherPrefs): Int =
+        com.supernova.launcher.ui.DockPill.paddingPx(prefs.dockPaddingH, 0, resources.displayMetrics.density)
 
     // Width the dock has for its slots: its laid-out width once it has one,
     // else the window minus the margins applyDockChrome is about to give it.
@@ -2775,7 +2782,8 @@ class LauncherActivity :
 
     private fun applyDockChrome(prefs: LauncherPrefs) {
         val key = listOf(
-            prefs.dockEnabled, prefs.dockBgStyle, prefs.dockBgOpacity, prefs.dockBgRadius, prefs.dockBgBlur,
+            prefs.dockEnabled, prefs.dockBgStyle, prefs.dockBgOpacity, prefs.dockBgRadius,
+            prefs.dockBgPill, prefs.dockMargin, prefs.dockRows, prefs.dockBgBlur,
             // Whether the phone blurs now: Reduce transparency turns it off.
             prefs.dockBgBlur > 0 && com.supernova.launcher.ui.SamsungBlur.isSupported(this),
             prefs.dockOverlay, prefs.showScrims,
@@ -2851,17 +2859,18 @@ class LauncherActivity :
         // A background gets room above and below the icons, so they don't
         // touch its edges.
         val bgPadV = if (prefs.dockBgStyle == DockBgStyle.NONE) 0 else dp(DOCK_BG_PADDING_V_DP)
-        val dockPadLeft = dp(prefs.dockPaddingH) + if (dockBehindNav) systemInsets.left else 0
-        val dockPadRight = dp(prefs.dockPaddingH) + if (dockBehindNav) systemInsets.right else 0
+        val dockPadLeft = dockPadHPx(prefs) + if (dockBehindNav) systemInsets.left else 0
+        val dockPadRight = dockPadHPx(prefs) + if (dockBehindNav) systemInsets.right else 0
         // Behind the navigation bar the dock's corners are the screen's own.
-        val screenCornered = dockBehindNav && screenCorners.known
-        val padTop = dp(prefs.dockPaddingV) + bgPadV
+        val screenCornered = dockBehindNav && screenCorners.known && !prefs.dockBgPill
+        val padTop = com.supernova.launcher.ui.DockPill
+            .paddingPx(prefs.dockPaddingV, bgPadV, resources.displayMetrics.density)
         val cornerRoom = if (screenCornered) dockCornerRoomPx(prefs, padTop, dockPadLeft, dockPadRight) else 0
         binding.dockBar.setPadding(
             dockPadLeft,
             padTop + cornerRoom,
             dockPadRight,
-            dp(prefs.dockPaddingV) + bgPadV + if (dockBehindNav) systemInsets.bottom else 0
+            padTop + if (dockBehindNav) systemInsets.bottom else 0
         )
         val density = resources.displayMetrics.density
         val arrowWanted = swipeArrowWanted(prefs)
@@ -2884,6 +2893,7 @@ class LauncherActivity :
                 dockOverlay = prefs.dockOverlay,
                 dockBehindNav = dockBehindNav,
                 dockFullBleed = dockFullBleed,
+                dockMargin = dp(prefs.dockMargin),
                 dockHeight = dockHeightPx.takeIf { it > 0 } ?: dp(72),
                 dockIconInset = binding.dockBar.paddingTop + dp(DOCK_SLOT_PADDING_V_DP + DOCK_ITEM_PADDING_V_DP),
                 dockBare = prefs.dockBgStyle == DockBgStyle.NONE,
@@ -2984,8 +2994,13 @@ class LauncherActivity :
         )
         val resolvedDock = com.supernova.launcher.ui.theme.Styles.resolve(this, prefs)
             .of(com.supernova.launcher.ui.theme.SurfaceId.DOCK)
-        val dockRadius = if (prefs.dockBgStyle == DockBgStyle.ROUNDED) dp(prefs.dockBgRadius).toFloat() else 0f
-        val squareBottom = dockBehindNav || dockFullBleed
+        val dockRadius = when {
+            prefs.dockBgStyle != DockBgStyle.ROUNDED -> 0f
+            prefs.dockBgPill -> (binding.dockBar.height.takeIf { it > 0 }?.div(2f))
+                ?: dp(com.supernova.launcher.ui.DockPill.radiusDp(prefs)).toFloat()
+            else -> dp(prefs.dockBgRadius).toFloat()
+        }
+        val squareBottom = com.supernova.launcher.ui.DockPill.squareBottom(prefs, dockBehindNav || dockFullBleed)
         // [TL, TR, BR, BL]. A dock behind the navigation bar meets the
         // screen's bottom corners, so all four take the screen's radius on
         // their side, the top ones echoing the bottom ones; where the phone
@@ -4878,6 +4893,7 @@ class LauncherActivity :
 
         animateWallpaperZoom(1f)
         val prefs = viewModel.state.value.prefs
+        folderPopup.spacing = com.supernova.launcher.ui.FolderSpacing.of(prefs)
         popup = folderPopup.show(
             anchor = anchor,
             title = folder.label,
@@ -5115,6 +5131,7 @@ class LauncherActivity :
                 }
             }
         }
+        folderPopup.spacing = com.supernova.launcher.ui.FolderSpacing.of(prefs)
         popup = folderPopup.show(
             anchor = anchor,
             title = group.name,

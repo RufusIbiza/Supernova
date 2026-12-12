@@ -158,6 +158,15 @@ class LauncherViewModel(
     // need more than their own key written keep a function of their own.
     fun <T : Any> set(spec: PrefSpec<T>, value: T) = persist { preferences.set(spec, value) }
 
+    fun setDockRows(rows: Int) {
+        val prefs = state.value.prefs
+        val from = com.supernova.launcher.data.DockRows.rows(prefs)
+        persist {
+            repository.regridDock(prefs.dockCount, from, rows, prefs.dockPages)
+            preferences.set(Pref.dockRows, rows)
+        }
+    }
+
     // Several settings in one write (the first run's looks). With replant,
     // the planted first-run layout is built again for the grid they set.
     fun setAll(writes: List<com.supernova.launcher.data.PrefWrite<*>>, replant: Boolean = false) = persist {

@@ -33,6 +33,10 @@ class FolderPopup(private val context: Context) {
 
     private val parts = FolderParts(context)
 
+    // Open folder spacing: padding around each icon tile and margin between
+    // the card's edge and its content. Set before show().
+    var spacing = FolderSpacing()
+
     // A folder of this many was touched, or let go of.
     fun onFolderTouched(count: Int, down: Boolean) = if (down) parts.prepare(count) else parts.stop()
 
@@ -100,6 +104,10 @@ class FolderPopup(private val context: Context) {
         val binding = parts.takeCard()
         adapter.newTile = parts::takeTile
         binding.folderTitle.setText(title)
+        val cardH = context.dp(spacing.cardPadH)
+        val cardV = context.dp(spacing.cardPadV)
+        binding.folderCard.setPadding(cardH, cardV, cardH, cardV)
+        adapter.cellPaddingPx = cellPadPx(context, spacing.paddingH) to cellPadPx(context, spacing.paddingV)
 
         if (cornerRadiiDp != null) {
             // Style-engine corners replace the stock drawable outright.
@@ -594,6 +602,10 @@ class FolderPopup(private val context: Context) {
         const val GLASS_EDGE_DP = 1.25f
         private const val HINT_ALPHA = 0x80
         private const val COUNT_ALPHA = 0xB3
+
+        fun cellPadPx(context: Context, paddingDp: Int): Int = context.dp(paddingDp) / 2
+
+        fun tilePadPx(base: Int, cellPadPx: Int): Int = (base + cellPadPx).coerceAtLeast(0)
 
         // A member's icon box grows with the folder's icon size
         // (FolderMemberAdapter), so its cell grows with it, as the drawer's

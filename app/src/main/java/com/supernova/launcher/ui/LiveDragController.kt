@@ -1069,24 +1069,20 @@ class LiveDragController(
         // has; it is only when the drop was aimed by the picture that the
         // picture picks the column too.
         val visual = dragLayer.visualRect()
-        val aimX = if (visual != null && !bar.screenRect().contains(fingerX, fingerY)) {
-            visual.centerX().toInt()
-        } else {
-            fingerX
-        }
+        val picture = visual?.takeIf { !bar.screenRect().contains(fingerX, fingerY) }
+        val aimX = picture?.centerX()?.toInt() ?: fingerX
+        val aimY = picture?.centerY()?.toInt() ?: fingerY
         var nearest: DragTarget.Dock? = null
         var nearestGap = Int.MAX_VALUE
         for (i in 0 until bar.childCount) {
             val slot = bar.getChildAt(i)
             val rank = slot.getTag(R.id.tag_dock_rank) as? Int ?: continue
             val box = slot.screenRect()
-            // Zero for the column the aim is in, so it wins outright; the
+            // Zero for the column/row the aim is in, so it wins outright; the
             // rest compete on how far outside it they are.
-            val gap = if (aimX >= box.left && aimX < box.right) {
-                0
-            } else {
-                minOf(abs(aimX - box.left), abs(aimX - box.right))
-            }
+            fun outside(aim: Int, start: Int, end: Int) =
+                if (aim >= start && aim < end) 0 else minOf(abs(aim - start), abs(aim - end))
+            val gap = outside(aimX, box.left, box.right) + outside(aimY, box.top, box.bottom)
             if (gap < nearestGap) {
                 nearestGap = gap
                 nearest = DragTarget.Dock(slot, rank)
