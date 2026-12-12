@@ -89,7 +89,9 @@ object EnumLabels {
         GestureAction.MEDIA_NEXT,
         GestureAction.MEDIA_PREVIOUS,
         GestureAction.VOLUME_PANEL,
-        GestureAction.SHOW_ALARMS -> com.supernova.launcher.ui.DeviceActionRunner.label(action)
+        GestureAction.SHOW_ALARMS,
+        GestureAction.LOCKED_APPS -> com.supernova.launcher.ui.DeviceActionRunner.label(action)
+        GestureAction.INDEX_SEARCH -> R.string.action_index_search
     }
 
     @StringRes
@@ -275,6 +277,18 @@ object EnumLabels {
         SmartCategory.MAPS -> R.string.category_maps
         SmartCategory.PRODUCTIVITY -> R.string.category_productivity
         SmartCategory.FINANCE -> R.string.category_finance
+    }
+
+    @StringRes
+    fun of(value: com.supernova.launcher.ui.DrawerScrollStyle): Int = when (value) {
+        com.supernova.launcher.ui.DrawerScrollStyle.SCROLLBAR -> R.string.drawer_scroll_scrollbar
+        com.supernova.launcher.ui.DrawerScrollStyle.ALPHABET -> R.string.drawer_scroll_alphabet
+    }
+
+    @StringRes
+    fun of(value: com.supernova.launcher.ui.DrawerScrollSide): Int = when (value) {
+        com.supernova.launcher.ui.DrawerScrollSide.RIGHT -> R.string.drawer_scroll_right
+        com.supernova.launcher.ui.DrawerScrollSide.LEFT -> R.string.drawer_scroll_left
     }
 
     @StringRes

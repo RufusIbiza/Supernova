@@ -68,7 +68,13 @@ enum class GestureAction {
 
     // Device controls (DeviceActions).
     FLASHLIGHT, SCREENSHOT, POWER_MENU, OPEN_CAMERA, MEDIA_PLAY_PAUSE, MEDIA_NEXT, MEDIA_PREVIOUS, VOLUME_PANEL,
-    SHOW_ALARMS;
+    SHOW_ALARMS,
+
+    // Locked apps card, behind biometric/device lock (ui/AppLock).
+    LOCKED_APPS,
+
+    // Search by index (A-Z letter tile grid in the app drawer).
+    INDEX_SEARCH;
 
     // Actions that mean nothing without a target.
     val needsPayload: Boolean

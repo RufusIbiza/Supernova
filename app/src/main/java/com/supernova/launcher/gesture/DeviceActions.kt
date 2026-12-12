@@ -15,7 +15,8 @@ object DeviceActions {
         GestureAction.MEDIA_NEXT,
         GestureAction.MEDIA_PREVIOUS,
         GestureAction.VOLUME_PANEL,
-        GestureAction.SHOW_ALARMS
+        GestureAction.SHOW_ALARMS,
+        GestureAction.LOCKED_APPS
     )
 
     // Only the accessibility service can perform these.

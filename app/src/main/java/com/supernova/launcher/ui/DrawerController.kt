@@ -210,6 +210,80 @@ class DrawerController(
 
     private var tabSwipe: TabSwipeDrag? = null
 
+    private var indexShowing = false
+    private val indexPanel by lazy {
+        IndexSearchPanel(binding.drawerListContainer, object : IndexSearchPanel.Host {
+            override fun prefs() = viewModel.state.value.prefs
+            override fun apps() = viewModel.visibleApps()
+            override fun appList(apps: List<LaunchableApp>) = indexAppList(apps)
+            override fun allApps() = showIndex(false)
+            override fun close() = hide()
+            override fun textColor() = Styles.resolve(context, prefs()).of(SurfaceId.DRAWER).text
+            override fun bottomInset() = barInsets.bottom
+        })
+    }
+    private var indexList: RecyclerView? = null
+    private val indexAdapter by lazy { newCellAdapter() }
+
+    private fun sizeIndexTiles(adapter: AppDrawerAdapter, columns: Int) {
+        adapter.displayMode = AppDrawerAdapter.DisplayMode.TILE
+        adapter.tileWidthPx = gridWidthPx() / columns
+        adapter.tileHeightPx = 0
+        adapter.tileContentPx = pageTileContentPx
+        adapter.tileCompactPx = pageTileCompactPx
+    }
+
+    private fun indexAppList(apps: List<LaunchableApp>): View {
+        val prefs = viewModel.state.value.prefs
+        val main = binding.drawerRecycler
+        val adapter = indexAdapter
+        val list = indexList ?: RecyclerView(context).apply {
+            itemAnimator = null
+            isNestedScrollingEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            this.adapter = adapter
+        }.also { indexList = it }
+        val columns = if (currentStyle == DrawerStyle.VERTICAL_LIST) 1 else columnCount(prefs)
+        if (currentStyle == DrawerStyle.PAGED_GRID) {
+            sizeIndexTiles(adapter, columns)
+            list.setPadding(sidePaddingPx(), 0, sidePaddingPx(), 0)
+        } else {
+            adapter.displayMode = this.adapter.displayMode
+            adapter.tileWidthPx = this.adapter.tileWidthPx
+            adapter.tileHeightPx = this.adapter.tileHeightPx
+            adapter.tileContentPx = this.adapter.tileContentPx
+            adapter.tileCompactPx = this.adapter.tileCompactPx
+            list.setPadding(main.paddingLeft, 0, main.paddingRight, 0)
+        }
+        lastDisplay?.let { adapter.setDisplay(it.first, it.second, it.third) }
+        val manager = list.layoutManager as? GridLayoutManager
+        if (manager == null || manager.spanCount != columns) {
+            list.layoutManager = GridLayoutManager(context, columns).apply {
+                spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int): Int = adapter.spanSizeAt(position, spanCount)
+                }
+            }
+        }
+        adapter.submit(apps, foldersFirst = prefs.drawerFoldersFirst, order = listOrder(prefs), replace = true)
+        return list
+    }
+
+    fun showIndexSearch() = showIndex(true)
+
+    private fun showIndex(show: Boolean) {
+        if (show == indexShowing) return
+        indexShowing = show
+        showSearchResults(show)
+        if (show) {
+            binding.drawerSearchResults.visibility = View.GONE
+            indexPanel.show()
+        } else {
+            indexPanel.hide()
+        }
+        updateFrequentRow()
+        updateFastScrollerVisibility()
+    }
+
     // A press while a tab swipe settles (TabSwipeDrag.settle): the settle is
     // hurried and the press held until the list has landed, then played back
     // through the window, so it reaches the tab that shows. The next swipe
@@ -1260,6 +1334,10 @@ class DrawerController(
         binding.drawerFastScroller.animationMs = { Animations.duration(viewModel.state.value.prefs, it) }
         // The thumb drags the list as a finger would, and drops the keyboard too.
         binding.drawerFastScroller.onDragStart = { if (binding.drawerSearch.hasFocus()) hideKeyboard() }
+        binding.drawerAlphabetScroller.attach(binding.drawerRecycler)
+        binding.drawerAlphabetScroller.sections = { adapter.fastScrollSections() }
+        binding.drawerAlphabetScroller.animationMs = { Animations.duration(viewModel.state.value.prefs, it) }
+        binding.drawerAlphabetScroller.onDragStart = { if (binding.drawerSearch.hasFocus()) hideKeyboard() }
     }
 
     // The in-place transitions leave the sheet at STATE_EXPANDED while it is
@@ -1697,6 +1775,10 @@ class DrawerController(
 
     // Back with a query in the field: the query goes, and its watcher
     // brings the full list back. True when there was one.
+    // Back in the open drawer: a letter of Search by index goes back to its
+    // tiles, else a typed query is cleared; false when the drawer should close.
+    fun back(): Boolean = (indexShowing && indexPanel.back()) || clearQuery()
+
     fun clearQuery(): Boolean {
         if (binding.drawerSearch.text.isNullOrEmpty()) return false
         binding.drawerSearch.text?.clear()
@@ -1708,6 +1790,7 @@ class DrawerController(
     // Clears the query once the sheet is off screen, so the next open starts
     // on the full list.
     private fun resetSearch() {
+        showIndex(false)
         // The All tab's hidden-apps peek ends with the drawer, as a query does.
         showHiddenApps(false)
         // Only the drawer's own keyboard. The window has one IME, and when
@@ -2627,7 +2710,9 @@ class DrawerController(
             prefs.drawerStyle, prefs.drawerColumns, prefs.drawerRows,
             prefs.drawerColumnsLand, prefs.drawerRowsLand,
             prefs.drawerBgOpacity,
-            prefs.drawerFastScroller, prefs.drawerBgColor,
+            prefs.drawerFastScroller, prefs.drawerScrollStyle, prefs.drawerScrollSide,
+            prefs.drawerAlphabetAutoHide, prefs.drawerAlphabetHaptic, prefs.drawerAlphabetBubble,
+            prefs.drawerBgColor,
             prefs.styleConfig, prefs.paletteSource, prefs.paletteSeed, prefs.themedIcons,
             prefs.searchBarConfig, prefs.drawerTabBar, prefs.drawerTabStyle, prefs.drawerTabAlign,
             prefs.drawerScrubberColor,
@@ -2875,6 +2960,28 @@ class DrawerController(
             track = (FAST_SCROLL_TRACK_ALPHA shl 24) or (resolvedDrawer.text and 0xFFFFFF),
             bubbleText = context.getColor(R.color.onAccent)
         )
+        val scrollerLeft = prefs.drawerScrollSide == DrawerScrollSide.LEFT
+        val scrollerGravity = if (scrollerLeft) android.view.Gravity.START else android.view.Gravity.END
+        binding.drawerFastScroller.onLeft = scrollerLeft
+        binding.drawerAlphabetScroller.onLeft = scrollerLeft
+        for (view in listOf(binding.drawerFastScroller, binding.drawerAlphabetScroller)) {
+            val lp = view.layoutParams as? android.widget.FrameLayout.LayoutParams ?: continue
+            if (lp.gravity != scrollerGravity) {
+                lp.gravity = scrollerGravity
+                view.layoutParams = lp
+            }
+        }
+        binding.drawerAlphabetScroller.setColors(
+            letter = resolvedDrawer.text,
+            highlight = LabelStyler.parseColor(prefs.drawerScrubberColor, resolvedDrawer.accent),
+            bubbleText = context.getColor(R.color.onAccent)
+        )
+        binding.drawerAlphabetScroller.look = AlphabetLook(
+            heightFraction = 0.6f,
+            hideAtRest = prefs.drawerAlphabetAutoHide,
+            haptics = prefs.drawerAlphabetHaptic,
+            bubble = prefs.drawerAlphabetBubble
+        )
         (binding.drawerSheet.background?.mutate() as? GradientDrawable)?.setColor(resolvedDrawer.surface)
         // Elevation shadow under a translucent sheet reads as muddy.
         binding.drawerSheet.elevation =
@@ -2908,11 +3015,14 @@ class DrawerController(
     private fun updateFastScrollerVisibility() {
         val prefs = viewModel.state.value.prefs
         val searchEmpty = binding.drawerSearch.text.isNullOrBlank()
-        val show = prefs.drawerFastScroller && searchEmpty &&
+        val show = prefs.drawerFastScroller && searchEmpty && !indexShowing &&
             prefs.drawerStyle != DrawerStyle.PAGED_GRID &&
             binding.drawerWorkPaused.visibility != View.VISIBLE
-        binding.drawerFastScroller.visibility = if (show) View.VISIBLE else View.GONE
-        if (show) binding.drawerFastScroller.updateThumb()
+        val alphabet = prefs.drawerScrollStyle == DrawerScrollStyle.ALPHABET
+        binding.drawerFastScroller.visibility = if (show && !alphabet) View.VISIBLE else View.GONE
+        binding.drawerAlphabetScroller.visibility = if (show && alphabet) View.VISIBLE else View.GONE
+        if (show && !alphabet) binding.drawerFastScroller.updateThumb()
+        if (show && alphabet) binding.drawerAlphabetScroller.refresh()
     }
 
     // Width the grid actually gets: the sheet once it has been laid out,

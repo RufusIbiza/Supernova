@@ -1211,13 +1211,20 @@ class LauncherViewModel(
         val sort = current.prefs.drawerSort
         val byUsage = sort == com.supernova.launcher.ui.DrawerSort.MOST_USED ||
             sort == com.supernova.launcher.ui.DrawerSort.RECENTLY_USED
+        val locked = current.prefs.lockedApps
         val inputs = listOf(
-            current.apps, hidden, current.model.appOverrides, sort,
+            current.apps, hidden, locked, current.model.appOverrides, sort,
             launchCounts.takeIf { byUsage }, recentLaunches.takeIf { byUsage },
             java.util.Locale.getDefault()
         )
         visibleAppsMemo?.takeIf { it.matches(inputs) }?.let { return it.value.first }
-        val apps = sortedApps(withOverrides(current.apps.filterNot { it.privateSpace || hiddenKey(it) in hidden }))
+        val apps = sortedApps(
+            withOverrides(
+                current.apps.filterNot { app ->
+                    app.privateSpace || hiddenKey(app).let { key -> key in hidden || key in locked }
+                }
+            )
+        )
         visibleAppsMemo = Memo(inputs, apps to apps.map(::hiddenKey))
         return apps
     }
@@ -1252,8 +1259,15 @@ class LauncherViewModel(
 
     // Every app, hidden ones too, under the names the user gave them: what a
     // gesture or icon swipe can open.
-    fun appsForPicking(): List<LaunchableApp> =
-        sortedApps(withOverrides(state.value.apps.filterNot { it.privateSpace }))
+    fun appsForPicking(): List<LaunchableApp> {
+        val locked = state.value.prefs.lockedApps
+        return sortedApps(withOverrides(state.value.apps.filterNot { it.privateSpace || hiddenKey(it) in locked }))
+    }
+
+    fun lockedAppsForCard(): List<LaunchableApp> {
+        val locked = state.value.prefs.lockedApps
+        return sortedApps(withOverrides(state.value.apps.filter { !it.privateSpace && hiddenKey(it) in locked }))
+    }
 
     private fun withOverrides(apps: List<LaunchableApp>): List<LaunchableApp> {
         val overrides = state.value.model.appOverrides
@@ -1662,7 +1676,7 @@ class LauncherViewModel(
     // the big ones back too.
     private suspend fun regenerateSmartFolders(freshInstall: Boolean = false) {
         val generated = withContext(Dispatchers.Default) {
-            val hidden = state.value.prefs.hiddenApps
+            val hidden = state.value.prefs.hiddenApps + state.value.prefs.lockedApps
             // Fresh enumeration: the install hook fires before appsFlow updates.
             val apps = catalog.listLaunchableApps().filterNot { it.privateSpace || hiddenKey(it) in hidden }
                 // With the Work tab on, work apps live there and stay out of

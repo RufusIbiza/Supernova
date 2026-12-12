@@ -49,6 +49,7 @@ class ActionRunner(
         // The private space card, grown out of anchor (the action's home
         // icon) or, with none, from the middle of the home screen.
         fun openPrivateSpace(anchor: View?)
+        fun openIndexSearch()
     }
 
     fun runGesture(gesture: Gesture): Boolean {
@@ -167,7 +168,12 @@ class ActionRunner(
             GestureAction.MEDIA_NEXT,
             GestureAction.MEDIA_PREVIOUS,
             GestureAction.VOLUME_PANEL,
-            GestureAction.SHOW_ALARMS -> DeviceActionRunner.run(activity, bound.action)
+            GestureAction.SHOW_ALARMS,
+            GestureAction.LOCKED_APPS -> DeviceActionRunner.run(activity, bound.action)
+            GestureAction.INDEX_SEARCH -> {
+                host.openIndexSearch()
+                true
+            }
         }
     }
 

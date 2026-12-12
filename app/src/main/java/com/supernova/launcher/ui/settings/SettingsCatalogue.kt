@@ -1015,6 +1015,47 @@ object SettingsCatalogue {
                     get = { it.drawerFastScroller },
                     set = { viewModel.set(Pref.drawerFastScroller, it) }
                 ).hiddenWhen { dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID) },
+                rows.choice(
+                    R.string.drawer_scroll_style, com.supernova.launcher.ui.DrawerScrollStyle.entries,
+                    { it.drawerScrollStyle }, { EnumLabels.of(it) }
+                ) { viewModel.set(Pref.drawerScrollStyle, it) }.hiddenWhen {
+                    dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID)
+                        ?: needsOn(R.string.drawer_fast_scroller, !it.drawerFastScroller)
+                }.nested(),
+                rows.choice(
+                    R.string.drawer_scroll_side, com.supernova.launcher.ui.DrawerScrollSide.entries,
+                    { it.drawerScrollSide }, { EnumLabels.of(it) }
+                ) { viewModel.set(Pref.drawerScrollSide, it) }.hiddenWhen {
+                    dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID)
+                        ?: needsOn(R.string.drawer_fast_scroller, !it.drawerFastScroller)
+                }.nested(),
+                SettingItem.Toggle(
+                    R.string.drawer_alphabet_auto_hide,
+                    get = { it.drawerAlphabetAutoHide },
+                    set = { viewModel.set(Pref.drawerAlphabetAutoHide, it) }
+                ).hiddenWhen {
+                    dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID)
+                        ?: needsOn(R.string.drawer_fast_scroller, !it.drawerFastScroller)
+                        ?: dependsOn(R.string.drawer_scroll_style, it.drawerScrollStyle != com.supernova.launcher.ui.DrawerScrollStyle.ALPHABET)
+                }.nested(),
+                SettingItem.Toggle(
+                    R.string.drawer_alphabet_haptic,
+                    get = { it.drawerAlphabetHaptic },
+                    set = { viewModel.set(Pref.drawerAlphabetHaptic, it) }
+                ).hiddenWhen {
+                    dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID)
+                        ?: needsOn(R.string.drawer_fast_scroller, !it.drawerFastScroller)
+                        ?: dependsOn(R.string.drawer_scroll_style, it.drawerScrollStyle != com.supernova.launcher.ui.DrawerScrollStyle.ALPHABET)
+                }.nested(),
+                SettingItem.Toggle(
+                    R.string.drawer_alphabet_bubble,
+                    get = { it.drawerAlphabetBubble },
+                    set = { viewModel.set(Pref.drawerAlphabetBubble, it) }
+                ).hiddenWhen {
+                    dependsOn(R.string.drawer_style, it.drawerStyle == DrawerStyle.PAGED_GRID)
+                        ?: needsOn(R.string.drawer_fast_scroller, !it.drawerFastScroller)
+                        ?: dependsOn(R.string.drawer_scroll_style, it.drawerScrollStyle != com.supernova.launcher.ui.DrawerScrollStyle.ALPHABET)
+                }.nested(),
                 rows.color(
                     R.string.drawer_scrubber_color, { it.drawerScrubberColor },
                     // As the scroller's own switch, none in the paged style.

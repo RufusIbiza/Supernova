@@ -88,3 +88,37 @@ enum class DrawerTabAlign {
     // Its name in the store and in a backup, read back leniently.
     object Names : SettingEnumSerializer<DrawerTabAlign>("DrawerTabAlign", entries, START)
 }
+
+@kotlinx.serialization.Serializable(with = IndexTileStyle.Names::class)
+enum class IndexTileStyle {
+    FILLED,
+    OUTLINED,
+    PLAIN;
+
+    object Names : SettingEnumSerializer<IndexTileStyle>("IndexTileStyle", entries, FILLED)
+}
+
+@kotlinx.serialization.Serializable(with = IndexTileShape.Names::class)
+enum class IndexTileShape {
+    ROUNDED,
+    CIRCLE,
+    SQUARE;
+
+    object Names : SettingEnumSerializer<IndexTileShape>("IndexTileShape", entries, ROUNDED)
+}
+
+@kotlinx.serialization.Serializable(with = DrawerScrollStyle.Names::class)
+enum class DrawerScrollStyle {
+    SCROLLBAR,
+    ALPHABET;
+
+    object Names : SettingEnumSerializer<DrawerScrollStyle>("DrawerScrollStyle", entries, SCROLLBAR)
+}
+
+@kotlinx.serialization.Serializable(with = DrawerScrollSide.Names::class)
+enum class DrawerScrollSide {
+    RIGHT,
+    LEFT;
+
+    object Names : SettingEnumSerializer<DrawerScrollSide>("DrawerScrollSide", entries, RIGHT)
+}

@@ -240,9 +240,19 @@ class LauncherActivity :
                 override fun showDesktopPreviews() = desktopPreviews.show()
                 override fun openFeed() = feed.open()
                 override fun openPrivateSpace(anchor: View?) = privateSpaceCard.open(anchor)
+                override fun openIndexSearch() {
+                    if (!drawer.isExpanded) drawer.open(forSearch = false)
+                    drawer.showIndexSearch()
+                }
             }
         )
     }
+
+    private val lockedAppsCard by lazy {
+        com.supernova.launcher.ui.LockedAppsCard(this, viewModel, folderPopup, privateSpaceCard.host)
+    }
+
+    fun openLockedApps(anchor: View?) = lockedAppsCard.open(anchor)
 
     // The Private space action's card (#75), a folder card of the space's
     // apps over the home screen.
@@ -738,7 +748,7 @@ class LauncherActivity :
                 ::feed.isInitialized && feed.isOpen -> feed.close()
                 // A query typed in the drawer goes first: the full list
                 // comes back, and the next Back closes the drawer.
-                ::drawer.isInitialized && drawer.isExpanded -> if (!drawer.clearQuery()) drawer.hide()
+                ::drawer.isInitialized && drawer.isExpanded -> if (!drawer.back()) drawer.hide()
                 else -> Unit
             }
         }
@@ -3395,6 +3405,8 @@ class LauncherActivity :
     }
 
     private fun launchApp(app: LaunchableApp, anchor: View? = null) {
+        val key = viewModel.hiddenKey(app)
+        if (com.supernova.launcher.ui.AppLock.guard(this, viewModel, key) { launchApp(app, anchor) }) return
         launchWithAnimation(anchor) { bounds, options ->
             runLogged("launch app") {
                 viewModel.appCatalog().launchFollowing(app, bounds, options)
@@ -3860,6 +3872,22 @@ class LauncherActivity :
     // after Hide, which takes the app out of it, and after a shortcut the
     // menu opens if the Close folder when launching setting is on, as after
     // the card's own launches.
+    private fun addLockAppRow(
+        menu: SupernovaPopupMenu,
+        extras: Set<PopupExtraRow>,
+        app: LaunchableApp,
+        source: android.widget.PopupWindow?
+    ) {
+        if (PopupExtraRow.HIDE !in extras || viewModel.isAppHidden(app)) return
+        menu.addRow(getString(R.string.lock_app), R.drawable.ic_menu_lock) {
+            com.supernova.launcher.ui.AppLock.setLocked(viewModel, setOf(viewModel.hiddenKey(app)), locked = true)
+            source?.dismiss()
+            Snackbar.make(binding.root, getString(R.string.app_locked, app.label), Snackbar.LENGTH_LONG)
+                .apply { view.elevation = dp(OVER_OVERLAYS_ELEVATION_DP) }
+                .show()
+        }
+    }
+
     private fun showDrawerItemMenu(
         anchor: View,
         app: LaunchableApp,
@@ -3927,6 +3955,7 @@ class LauncherActivity :
                     .show()
             }
         }
+        addLockAppRow(menu, extras, app, source)
         addExtraRows(menu, extras, app)
 
         // A tapped shortcut opens, as from a home icon's menu (#452: it used
@@ -5209,6 +5238,7 @@ class LauncherActivity :
                 menu.addRow(getString(R.string.show_hidden_apps), R.drawable.ic_menu_show) { drawer.toggleHiddenApps() }
             }
             menu.addRow(getString(R.string.hide_apps), R.drawable.ic_menu_hide) { showHiddenAppsChecklist() }
+            menu.addRow(getString(R.string.locked_apps), R.drawable.ic_menu_lock) { openLockedApps(anchor) }
         } else {
             // Same rows, same order as a drawer folder's menu (#241).
             addGroupToHomeRow(menu, group, viewModel.appsInGroup(group))

@@ -44,5 +44,7 @@ object ActionIcons {
         GestureAction.MEDIA_NEXT -> R.drawable.ic_action_media_next
         GestureAction.MEDIA_PREVIOUS -> R.drawable.ic_action_media_previous
         GestureAction.VOLUME_PANEL -> R.drawable.ic_action_volume
+        GestureAction.LOCKED_APPS -> R.drawable.ic_action_lock
+        GestureAction.INDEX_SEARCH -> R.drawable.ic_action_index_search
     }
 }

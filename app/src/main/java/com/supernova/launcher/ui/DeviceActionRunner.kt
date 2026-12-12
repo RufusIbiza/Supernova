@@ -33,6 +33,7 @@ object DeviceActionRunner {
             GestureAction.MEDIA_PLAY_PAUSE -> mediaKey(activity, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             GestureAction.MEDIA_NEXT -> mediaKey(activity, KeyEvent.KEYCODE_MEDIA_NEXT)
             GestureAction.MEDIA_PREVIOUS -> mediaKey(activity, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            GestureAction.LOCKED_APPS -> (activity as? com.supernova.launcher.LauncherActivity)?.openLockedApps(null)
             GestureAction.VOLUME_PANEL -> activity.getSystemService(AudioManager::class.java)
                 ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
             else -> Unit
@@ -51,6 +52,7 @@ object DeviceActionRunner {
         GestureAction.MEDIA_NEXT -> R.string.action_media_next
         GestureAction.MEDIA_PREVIOUS -> R.string.action_media_previous
         GestureAction.VOLUME_PANEL -> R.string.action_volume_panel
+        GestureAction.LOCKED_APPS -> R.string.action_locked_apps
         else -> R.string.action_none
     }
 

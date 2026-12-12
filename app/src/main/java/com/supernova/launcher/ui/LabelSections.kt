@@ -36,4 +36,11 @@ internal object LabelSections {
             FastScrollMath.plainLabel(trimmed)
         }
     }
+
+    // Every letter of the device language's alphabet, in its order, for the
+    // drawer's alphabet scroller column.
+    fun alphabet(): List<String> = runCatching {
+        index().filter { it.labelType == AlphabeticIndex.Bucket.LabelType.NORMAL && it.label.isNotBlank() }
+            .map { it.label }
+    }.getOrDefault(emptyList())
 }

@@ -389,6 +389,13 @@
                 android:paddingVertical="@dimen/space_ms"
                 android:visibility="gone" />
 
+            <com.supernova.launcher.ui.AlphabetScrollerView
+                android:id="@+id/drawerAlphabetScroller"
+                android:layout_width="132dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="end"
+                android:visibility="gone" />
+
             <!-- Its letter bubble, placed by the scroller, at the
                  fastscroll_popup sizes. -->
             <TextView

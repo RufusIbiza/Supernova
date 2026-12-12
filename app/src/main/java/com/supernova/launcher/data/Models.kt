@@ -187,6 +187,22 @@ data class LauncherPrefs(
     // Empty = badges on every app; else only these "userSerial/pkg/cls" keys.
     val badgeApps: Set<String> = emptySet(),
     val hiddenApps: Set<String> = emptySet(),
+    // Apps behind biometric/device lock (ui/AppLock), keyed as hiddenApps.
+    val lockedApps: Set<String> = emptySet(),
+    // Search by index letter tile layout & style (IndexSearchPanel).
+    val indexTileStyle: com.supernova.launcher.ui.IndexTileStyle = com.supernova.launcher.ui.IndexTileStyle.FILLED,
+    val indexTileShape: com.supernova.launcher.ui.IndexTileShape = com.supernova.launcher.ui.IndexTileShape.ROUNDED,
+    val indexTileSize: Int = IndexGrid.SIZE_MAX,
+    val indexColumns: Int = 0,
+    val indexRows: Int = 0,
+    val indexTitle: Boolean = true,
+    val indexTileShadow: Boolean = false,
+    // App drawer fast scroller style (scrollbar vs A-Z alphabet column) & side.
+    val drawerScrollStyle: com.supernova.launcher.ui.DrawerScrollStyle = com.supernova.launcher.ui.DrawerScrollStyle.SCROLLBAR,
+    val drawerScrollSide: com.supernova.launcher.ui.DrawerScrollSide = com.supernova.launcher.ui.DrawerScrollSide.RIGHT,
+    val drawerAlphabetAutoHide: Boolean = false,
+    val drawerAlphabetHaptic: Boolean = true,
+    val drawerAlphabetBubble: Boolean = false,
     val gestureBindings: Set<String> = emptySet(),
     // Drawer tabs as "Name|key1,key2,..." entries; the All tab is implicit.
     val drawerGroups: Set<String> = emptySet(),

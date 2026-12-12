@@ -37,6 +37,8 @@
          settings rows, in-card grant buttons) - never at startup.
          READ_CALENDAR backs the upcoming-events card. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Fingerprint/face check that opens Locked apps (ui/AppLock). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <queries>
         <intent>
@@ -254,6 +256,14 @@
                 <action android:name="android.appwidget.action.APPWIDGET_HOST_RESTORED" />
             </intent-filter>
         </receiver>
+
+        <!-- Android 9 PIN fallback for Locked apps (ui/AppLock). -->
+        <activity
+            android:name="com.supernova.launcher.ui.ConfirmCredentialActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.applock"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Device admin (force-lock only) backing the device-admin screen
              lock method, as an alternative to the accessibility service. -->

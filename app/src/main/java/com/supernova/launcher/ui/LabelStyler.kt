@@ -45,6 +45,10 @@ object LabelStyler {
         }
     }
 
+    // The font a surface's labels are in (its own, else the desktop's).
+    fun typeface(prefs: LauncherPrefs, context: LabelContext): Typeface =
+        typefaceFor(LabelConfig.decode(prefs.labelConfig).of(context).font?.let(LabelFont::fromName) ?: prefs.labelFont)
+
     // Labels drawn over the wallpaper stay light in both themes; labels on an
     // app surface read like the rest of that surface's text, its style's
     // text color and minimum contrast included, which unstyled is the theme's

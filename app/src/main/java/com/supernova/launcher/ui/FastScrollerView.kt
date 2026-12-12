@@ -39,6 +39,14 @@ class FastScrollerView @JvmOverloads constructor(
     // (Animations.duration); 0 and nothing animates.
     internal var animationMs: (Long) -> Long = { it }
 
+    // The track runs down the list's left edge instead.
+    var onLeft = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     private val density = resources.displayMetrics.density
     // The track's resting and dragging widths, the thumb's padding and its
     // height.
@@ -125,7 +133,7 @@ class FastScrollerView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         val offset = heldOffset ?: listOffset ?: return
         if (span() <= 0f) return
-        val centre = width - edgeInset
+        val centre = if (onLeft) edgeInset else width - edgeInset
         val half = trackWidth / 2f
         canvas.drawRoundRect(centre - half, trackTop(), centre + half, trackBottom(), half, half, trackPaint)
         val thumbHalf = half + thumbPadding
