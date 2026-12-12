@@ -44,6 +44,10 @@ class SupernovaAccessibilityService : AccessibilityService() {
 
         fun showQuickSettings(): Boolean = perform(GLOBAL_ACTION_QUICK_SETTINGS)
 
+        fun takeScreenshot(): Boolean = perform(GLOBAL_ACTION_TAKE_SCREENSHOT)
+
+        fun showPowerDialog(): Boolean = perform(GLOBAL_ACTION_POWER_DIALOG)
+
         private fun perform(action: Int): Boolean {
             val service = instance ?: return false
             return service.performGlobalAction(action)

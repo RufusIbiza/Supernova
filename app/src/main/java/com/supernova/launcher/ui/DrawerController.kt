@@ -210,10 +210,34 @@ class DrawerController(
 
     private var tabSwipe: TabSwipeDrag? = null
 
-    // Every press, before it finds its view: a tab swipe's settle still
-    // running ends, so a quick second swipe reaches the list (#542).
-    fun onPress() {
-        tabSwipe?.settle?.end()
+    // A press while a tab swipe settles (TabSwipeDrag.settle): the settle is
+    // hurried and the press held until the list has landed, then played back
+    // through the window, so it reaches the tab that shows. The next swipe
+    // starts from there, and a tap opens the app under it.
+    private val heldTouch = mutableListOf<MotionEvent>()
+    private var holdingTouch = false
+
+    // Every touch event, before it reaches a view; true while it is held.
+    fun holdTouch(ev: MotionEvent, replay: (MotionEvent) -> Unit): Boolean {
+        val hold = holdingTouch || (
+            ev.actionMasked == MotionEvent.ACTION_DOWN &&
+                tabSwipe?.settle?.hurry(TAB_HURRY_MS) { replayHeldTouch(replay) } == true
+            )
+        if (hold) {
+            holdingTouch = true
+            heldTouch += MotionEvent.obtain(ev)
+        }
+        return hold
+    }
+
+    private fun replayHeldTouch(replay: (MotionEvent) -> Unit) {
+        holdingTouch = false
+        val events = heldTouch.toList()
+        heldTouch.clear()
+        events.forEach {
+            replay(it)
+            it.recycle()
+        }
     }
 
     private fun tabSwipeable(): Boolean =
@@ -3354,6 +3378,8 @@ class DrawerController(
         // settles in this long (before the animation speed pref).
         const val TAB_SLIDE_FRACTION = 0.25f
         const val TAB_SLIDE_MS = 160L
+        // How long a press waits for a tab swipe's settle, at most.
+        const val TAB_HURRY_MS = 80L
         // A swiped-to tab's list fades up from here as it settles.
         const val FAST_SCROLLER_FADE_MS = 150L
         // The Bubble tab type's pill: fully round, 6dp inside the bar's

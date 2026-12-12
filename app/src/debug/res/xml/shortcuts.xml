@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- src/main's shortcuts.xml for the debug build: a static shortcut names
+     its package outright, and the debug build's is com.supernova.launcher.debug
+     (applicationIdSuffix). Keep the two in step (ExternalActionsTest). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_action_search"
+        android:shortcutId="search"
+        android:shortcutShortLabel="@string/action_open_search">
+        <intent
+            android:action="com.supernova.launcher.action.OPEN_SEARCH"
+            android:targetClass="com.supernova.launcher.LauncherActivity"
+            android:targetPackage="com.supernova.launcher.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_action_drawer"
+        android:shortcutId="drawer"
+        android:shortcutShortLabel="@string/action_open_drawer">
+        <intent
+            android:action="com.supernova.launcher.action.OPEN_DRAWER"
+            android:targetClass="com.supernova.launcher.LauncherActivity"
+            android:targetPackage="com.supernova.launcher.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_action_feed"
+        android:shortcutId="feed"
+        android:shortcutShortLabel="@string/action_open_feed">
+        <intent
+            android:action="com.supernova.launcher.action.OPEN_FEED"
+            android:targetClass="com.supernova.launcher.LauncherActivity"
+            android:targetPackage="com.supernova.launcher.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_action_notifications"
+        android:shortcutId="notifications"
+        android:shortcutShortLabel="@string/action_expand_notifications">
+        <intent
+            android:action="com.supernova.launcher.action.EXPAND_NOTIFICATIONS"
+            android:targetClass="com.supernova.launcher.LauncherActivity"
+            android:targetPackage="com.supernova.launcher.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_action_home"
+        android:shortcutId="home"
+        android:shortcutShortLabel="@string/action_default_page">
+        <intent
+            android:action="com.supernova.launcher.action.DEFAULT_PAGE"
+            android:targetClass="com.supernova.launcher.LauncherActivity"
+            android:targetPackage="com.supernova.launcher.debug" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_action_previews"
+        android:shortcutId="previews"
+        android:shortcutShortLabel="@string/action_desktop_previews">
+        <intent
+            android:action="com.supernova.launcher.action.DESKTOP_PREVIEWS"
+            android:targetClass="com.supernova.launcher.LauncherActivity"
+            android:targetPackage="com.supernova.launcher.debug" />
+    </shortcut>
+</shortcuts>

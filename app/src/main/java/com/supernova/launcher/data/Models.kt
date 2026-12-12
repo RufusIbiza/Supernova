@@ -560,6 +560,8 @@ data class LauncherPrefs(
     val popupActionIcons: Boolean = false,
     // Long-press menu layout (ui/PopupMenuStyle name): BLOCK/PILLS/ANDROID12.
     val popupStyle: PopupMenuStyle = PopupMenuStyle.BLOCK,
+    // Live background blur behind long-press popup & choice menus (0..100).
+    val popupBlur: Int = 0,
     // Optional popup rows (ui/SupernovaPopupMenu PopupRows tokens, comma
     // joined). "" = defaults; "NONE" = explicitly none.
     val popupItemsHome: String = "",

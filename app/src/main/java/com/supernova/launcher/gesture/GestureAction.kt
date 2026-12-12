@@ -64,7 +64,11 @@ enum class GestureAction {
     // Re-runs a saved query in the search overlay. The payload is the query
     // itself, so this only ever comes from a pinned recent search - never from
     // the gesture pickers, which have no query to offer.
-    SEARCH_QUERY;
+    SEARCH_QUERY,
+
+    // Device controls (DeviceActions).
+    FLASHLIGHT, SCREENSHOT, POWER_MENU, OPEN_CAMERA, MEDIA_PLAY_PAUSE, MEDIA_NEXT, MEDIA_PREVIOUS, VOLUME_PANEL,
+    SHOW_ALARMS;
 
     // Actions that mean nothing without a target.
     val needsPayload: Boolean
@@ -93,7 +97,8 @@ object HomeButtonAction {
             GestureAction.EXPAND_NOTIFICATIONS,
             GestureAction.DEFAULT_PAGE
         )
-        val needsAccessibility = setOf(GestureAction.LOCK_SCREEN, GestureAction.RECENTS, GestureAction.QUICK_SETTINGS)
+        val needsAccessibility = setOf(GestureAction.LOCK_SCREEN, GestureAction.RECENTS, GestureAction.QUICK_SETTINGS) +
+            DeviceActions.needAccessibility
         first + GestureDefaults.pickerActions.filterNot { it in first || it in needsAccessibility }
     }
 

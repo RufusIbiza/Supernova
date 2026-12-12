@@ -446,6 +446,9 @@
     <string name="action_lock_screen">Lock screen</string>
     <string name="action_default_page">Go to home page</string>
     <string name="action_open_search">Open search</string>
+    <!-- Other apps' shortcut pickers list this, and title the list of
+         launcher actions with it (ActionShortcutActivity). -->
+    <string name="action_shortcuts_label">Supernova actions</string>
     <string name="action_recents">Recent apps</string>
     <string name="action_quick_settings">Quick settings</string>
     <string name="action_assistant">Assistant</string>
@@ -994,6 +997,17 @@
     <string name="action_open_feed">Feed page</string>
     <string name="action_voice_search">Voice search</string>
     <string name="action_private_space">Private space</string>
+    <string name="action_flashlight">Flashlight</string>
+    <string name="action_screenshot">Take screenshot</string>
+    <string name="action_power_menu">Power menu</string>
+    <string name="action_open_camera">Open camera</string>
+    <string name="action_show_alarms">Alarms</string>
+    <string name="action_media_play_pause">Play or pause</string>
+    <string name="action_media_next">Next track</string>
+    <string name="action_media_previous">Previous track</string>
+    <string name="action_volume_panel">Volume</string>
+    <string name="action_flashlight_unavailable">This phone has no flashlight</string>
+    <string name="action_app_unavailable">No app on this phone can open that</string>
     <string name="settings_launcher_label">Supernova Settings</string>
     <string name="lock_method">Screen lock method</string>
     <string name="lock_method_accessibility">Accessibility service</string>

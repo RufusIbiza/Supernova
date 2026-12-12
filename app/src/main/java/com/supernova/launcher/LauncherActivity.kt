@@ -383,6 +383,10 @@ class LauncherActivity :
     // because the temporary pause has already been dispatched.
     private var startedSinceResume = false
 
+    // A launcher action another app asked for (ExternalActions), waiting for
+    // the window's focus: the search field only gets the keyboard then.
+    private var pendingExternalAction: com.supernova.launcher.gesture.GestureBinding? = null
+
     // When the launcher's window last gained focus (uptime ms): a home press
     // only counts as made on the home screen once it has held focus a moment.
     private var focusGainedAt = 0L
@@ -771,6 +775,14 @@ class LauncherActivity :
             },
             androidx.core.content.ContextCompat.RECEIVER_EXPORTED
         )
+
+        takeLaunchAction(savedInstanceState)
+    }
+
+    // Started by another app's action. A re-create (a theme change) carries
+    // the same intent, and doesn't run it again.
+    private fun takeLaunchAction(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) takeExternalAction(intent)
     }
 
     // Short-and-wide window. Read from the live configuration rather than
@@ -1218,20 +1230,21 @@ class LauncherActivity :
         Log.i("Supernova", "startup_ms=${SystemClock.elapsedRealtime() - launchStartMs}")
     }
 
-    // Every press, before it finds its view.
-    private fun onPress() {
-        // A press on the home screen: a home press after it is the user's
-        // own, not the close of an unlock prompt that just went (#135).
-        privateSpaceCard.prompt.onHomeTouched()
-        // A drawer tab swipe still settling has the list most of a width
-        // over, off from under the finger (#542).
-        if (::drawer.isInitialized) drawer.onPress()
+    // First of all: a drawer tab swipe still settling holds the touch until
+    // it lands, then plays it back through here (DrawerController.holdTouch).
+    // Then the page swipe guard, ahead of every route: it has to see each
+    // stream's lift. True while the drawer holds it.
+    private fun holdOrGuardTouch(ev: MotionEvent): Boolean {
+        if (::drawer.isInitialized && drawer.holdTouch(ev, ::dispatchTouchEvent)) return true
+        if (::binding.isInitialized) pageSwipeGuard.onTouch(ev)
+        return false
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        // Ahead of every route below: it has to see each stream's lift.
-        if (::binding.isInitialized) pageSwipeGuard.onTouch(ev)
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onPress()
+        if (holdOrGuardTouch(ev)) return true
+        // A press on the home screen: a home press after it is the user's
+        // own, not the close of an unlock prompt that just went (#135).
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) privateSpaceCard.prompt.onHomeTouched()
         if (::pageDrag.isInitialized && pageDrag.isActive) {
             pageDrag.onTouch(ev)
             return true
@@ -2396,6 +2409,10 @@ class LauncherActivity :
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) focusGainedAt = SystemClock.uptimeMillis()
+        if (hasFocus) pendingExternalAction?.let {
+            pendingExternalAction = null
+            runExternalAction(it)
+        }
         if (!hasFocus) dialogDims.onFocusLost()
         // A launched app can restore the status bar; re-hide on return.
         if (hasFocus && (viewModel.state.value.prefs.hideStatusBar || feedHidesStatusBar)) {
@@ -3182,8 +3199,29 @@ class LauncherActivity :
         return workspaceAdapter.centerPosition(model.defaultPage.coerceIn(0, model.pageCount - 1))
     }
 
+    // An action another app asked for (a gesture app, Tasker, a Supernova
+    // action shortcut): not a Home press, so none of the home-press logic
+    // below. It runs now when the home screen is already in front, or once
+    // the window has focus when it is still coming up.
+    private fun takeExternalAction(intent: Intent): Boolean {
+        val bound = com.supernova.launcher.gesture.ExternalActions.binding(
+            intent.action, intent.getStringExtra(com.supernova.launcher.gesture.ExternalActions.EXTRA_QUERY)
+        ) ?: return false
+        if (hasWindowFocus()) runExternalAction(bound) else pendingExternalAction = bound
+        return true
+    }
+
+    // Whatever was open over the home screen closes first, on the page it is
+    // on, so the action opens over the home screen as from a gesture there.
+    private fun runExternalAction(bound: com.supernova.launcher.gesture.GestureBinding) {
+        com.supernova.launcher.ui.OpenDialogs.dismissAll(this)
+        resetToHome(animate = false, keepDrawer = false, keepPage = true)
+        actions.run(bound)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (takeExternalAction(intent)) return
         // Settings' Add card chose a widget: the feed opens and the picker
         // comes up over it (only the launcher can bind one).
         if (intent.getBooleanExtra(EXTRA_ADD_FEED_WIDGET, false)) {
@@ -3650,7 +3688,8 @@ class LauncherActivity :
             this, popupSurface(), Animations.factor(viewModel.state.value.prefs),
             cardBackground = viewModel.state.value.prefs.popupCardBg,
             style = viewModel.state.value.prefs.popupStyle,
-            groupShortcuts = viewModel.state.value.prefs.popupGroupShortcuts
+            groupShortcuts = viewModel.state.value.prefs.popupGroupShortcuts,
+            blurPercent = viewModel.state.value.prefs.popupBlur
         )
         menu.actionIcons = forItem && viewModel.state.value.prefs.popupActionIcons
         // Same dismiss contract PopupMenu had; the armed-drag interplay

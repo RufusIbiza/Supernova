@@ -81,6 +81,15 @@ object EnumLabels {
         GestureAction.VOICE_SEARCH -> R.string.action_voice_search
         GestureAction.PRIVATE_SPACE -> R.string.action_private_space
         GestureAction.LAUNCH_INTENT -> R.string.action_launch_shortcut
+        GestureAction.FLASHLIGHT,
+        GestureAction.SCREENSHOT,
+        GestureAction.POWER_MENU,
+        GestureAction.OPEN_CAMERA,
+        GestureAction.MEDIA_PLAY_PAUSE,
+        GestureAction.MEDIA_NEXT,
+        GestureAction.MEDIA_PREVIOUS,
+        GestureAction.VOLUME_PANEL,
+        GestureAction.SHOW_ALARMS -> com.supernova.launcher.ui.DeviceActionRunner.label(action)
     }
 
     @StringRes

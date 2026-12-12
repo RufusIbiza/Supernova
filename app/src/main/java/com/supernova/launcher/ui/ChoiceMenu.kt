@@ -69,6 +69,7 @@ object ChoiceMenu {
     private const val ELEVATION_DP = 8
     private const val SHADOW_PAD_DP = 22
     private const val MIN_HEIGHT_DP = 96
+    private const val BLUR_MAX_TINT_ALPHA = 0xBF
 
     fun show(
         anchor: View,
@@ -97,6 +98,8 @@ object ChoiceMenu {
         swatches: List<Int?>? = null,
         // An icon per option, for a menu of actions; null for none.
         icons: List<MenuIcon>? = null,
+        // Live background blur behind the menu (0..100).
+        blurPercent: Int = 0,
         onPick: (Int) -> Unit
     ) {
         val context = anchor.context
@@ -132,6 +135,15 @@ object ChoiceMenu {
             background = content.background
             clipToOutline = true
             elevation = ELEVATION_DP * density
+            if (blurPercent > 0 && SamsungBlur.isSupported(context)) {
+                val radiusPx = SamsungBlur.radiusPx(blurPercent, density)
+                if (radiusPx > 0) {
+                    val alpha = android.graphics.Color.alpha(surface.surface).coerceAtMost(BLUR_MAX_TINT_ALPHA)
+                    val tint = (alpha shl 24) or (surface.surface and 0xFFFFFF)
+                    val cornerPx = context.dp(CORNER_DP).toFloat()
+                    SamsungBlur.apply(this, radiusPx, tint, FloatArray(4) { cornerPx })
+                }
+            }
             addView(
                 content.apply { background = null },
                 LinearLayout.LayoutParams(
@@ -397,7 +409,8 @@ object ChoiceMenu {
             com.supernova.launcher.ui.theme.Styles.resolve(anchor.context, prefs)
                 .of(com.supernova.launcher.ui.theme.SurfaceId.POPUP),
             actions.map { it.label }, selected = -1, speed = Animations.factor(prefs),
-            alignToAnchorEnd = at == null, touchY = at?.y, icons = actions.map { it.icon }
+            alignToAnchorEnd = at == null, touchY = at?.y, icons = actions.map { it.icon },
+            blurPercent = prefs.popupBlur
         ) { actions[it].run() }
     }
 

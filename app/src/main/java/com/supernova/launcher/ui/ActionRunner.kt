@@ -159,6 +159,15 @@ class ActionRunner(
                 host.openPrivateSpace(anchor)
                 true
             }
+            GestureAction.FLASHLIGHT,
+            GestureAction.SCREENSHOT,
+            GestureAction.POWER_MENU,
+            GestureAction.OPEN_CAMERA,
+            GestureAction.MEDIA_PLAY_PAUSE,
+            GestureAction.MEDIA_NEXT,
+            GestureAction.MEDIA_PREVIOUS,
+            GestureAction.VOLUME_PANEL,
+            GestureAction.SHOW_ALARMS -> DeviceActionRunner.run(activity, bound.action)
         }
     }
 

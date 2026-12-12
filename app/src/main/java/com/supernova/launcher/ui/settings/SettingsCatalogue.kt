@@ -1977,7 +1977,19 @@ object SettingsCatalogue {
                     // Grouping draws the shortcuts on tiles of their own.
                 ).hiddenWhen {
                     needsOff(R.string.popup_group_shortcuts, it.popupGroupShortcuts && it.popupStyle.canGroup)
-                }
+                },
+                SettingItem.Slider(
+                    R.string.dock_bg_blur,
+                    min = 0, max = Pref.BG_BLUR_MAX,
+                    step = 5,
+                    get = { it.popupBlur },
+                    set = { viewModel.set(Pref.popupBlur, it) },
+                    display = {
+                        if (it == 0) context.getString(R.string.mode_off)
+                        else context.getString(R.string.opacity_percent, it)
+                    },
+                    visibleIf = { com.supernova.launcher.ui.SamsungBlur.isSupported(context) }
+                )
             )
         ),
         SettingsSection(

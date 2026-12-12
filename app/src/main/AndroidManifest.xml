@@ -182,6 +182,36 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- Launcher actions other apps can start (gesture apps, Tasker,
+                 the shortcuts below): ExternalActions.offered, one each. -->
+            <intent-filter>
+                <action android:name="com.supernova.launcher.action.OPEN_SEARCH" />
+                <action android:name="com.supernova.launcher.action.OPEN_DRAWER" />
+                <action android:name="com.supernova.launcher.action.OPEN_FEED" />
+                <action android:name="com.supernova.launcher.action.EXPAND_NOTIFICATIONS" />
+                <action android:name="com.supernova.launcher.action.DEFAULT_PAGE" />
+                <action android:name="com.supernova.launcher.action.DESKTOP_PREVIEWS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- "Supernova actions" in other apps' shortcut pickers: a shortcut
+             that runs a launcher action (ExternalActions), as Nova's Actions.
+             Started for a result, it opens in the asking app's task. -->
+        <activity
+            android:name=".ActionShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/action_shortcuts_label"
+            android:theme="@style/Theme.Supernova.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Its own task: a distinct

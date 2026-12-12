@@ -44,6 +44,7 @@ object SamsungBlur {
     private const val BOTTOM_RIGHT = 2
     private const val BOTTOM_LEFT = 3
     private const val RADIUS_STEP_PX = 8
+    private const val MAX_POPUP_RADIUS_DP = 56f
 
     // SemBlurInfo.Builder's calls.
     private class Builder(
@@ -116,6 +117,10 @@ object SamsungBlur {
     // radiusPx to the step below it, but never to 0 from above 0.
     fun stepped(radiusPx: Int): Int =
         if (radiusPx <= 0) 0 else (radiusPx / RADIUS_STEP_PX * RADIUS_STEP_PX).coerceAtLeast(1)
+
+    // Converts a 0..100 blur percentage into a SamsungBlur pixel radius.
+    fun radiusPx(percent: Int, density: Float): Int =
+        if (percent <= 0) 0 else (percent.coerceIn(0, 100) / 100f * MAX_POPUP_RADIUS_DP * density).roundToInt()
 
     // Takes the blur, and with it the view's background, off.
     fun clear(view: View) {

@@ -2455,6 +2455,7 @@ class SettingsActivity : AppCompatActivity() {
             speed = Animations.factor(viewModel.state.value.prefs),
             alignToAnchorEnd = true,
             swatches = extras.swatches,
+            blurPercent = viewModel.state.value.prefs.popupBlur,
             onPick = onPick
         )
     }

@@ -130,6 +130,7 @@ object PermissionPrompts {
         GestureDefaults.decode(prefs.gestureBindings).values.any { binding ->
             when (binding.action) {
                 GestureAction.RECENTS, GestureAction.QUICK_SETTINGS -> true
+                in com.supernova.launcher.gesture.DeviceActions.needAccessibility -> true
                 GestureAction.LOCK_SCREEN -> prefs.lockMethod != LockMethod.DEVICE_ADMIN
                 else -> false
             }

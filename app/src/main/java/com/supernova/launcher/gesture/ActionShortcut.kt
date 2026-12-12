@@ -47,7 +47,7 @@ object ActionShortcut {
         GestureAction.ASSISTANT,
         GestureAction.VOICE_SEARCH,
         GestureAction.PRIVATE_SPACE
-    )
+    ) + DeviceActions.actions
 
     // The home-screen shortcut list and the icon-swipe picker: the same,
     // with Jump to page after Go to home page, where the reference lists it.

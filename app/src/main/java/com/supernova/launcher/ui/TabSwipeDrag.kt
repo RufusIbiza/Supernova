@@ -1,11 +1,9 @@
 package com.supernova.launcher.ui
 
-import android.animation.ValueAnimator
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
-import androidx.core.animation.doOnEnd
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
 import kotlin.math.sign
@@ -86,14 +84,11 @@ internal class TabSwipeDrag(
             host.holdSheet(value)
         }
     private var tracker: VelocityTracker? = null
-    // The list on its way to a landing or back in place, while it is. A
-    // press meanwhile (#542) finds the list most of a width over, so it
-    // lands on the neighbour beside it, which only shows, or off the list
-    // altogether, and a quick second swipe did nothing: the caller ends this
-    // before the press finds its view. A landing lands, a spring back is
-    // back in place, and the press reaches the list as the next swipe.
-    var settle: ValueAnimator? = null
-        private set
+    // The list's settle after a lift. Until it lands the list sits a whole
+    // width over and the neighbouring tab under the finger is only a picture
+    // of it (onOffset), so a press then is held and the settle hurried
+    // (DrawerController.holdTouch).
+    val settle = TabSettle(::moveTo)
 
     override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
         when (e.actionMasked) {
@@ -154,7 +149,7 @@ internal class TabSwipeDrag(
         totalMotion = 0f
         // A settle still running finishes at once: a landing lands, a
         // spring back is back in place.
-        settle?.end()
+        settle.end()
         list.animate().cancel()
         host.onMoving(true)
         rv.parent?.requestDisallowInterceptTouchEvent(true)
@@ -218,18 +213,7 @@ internal class TabSwipeDrag(
             return
         }
         val ms = PageFlingSettle.durationMs(abs(target - from).toInt(), list.width, velocityPxPerS, density)
-        settle = ValueAnimator.ofFloat(from, target).apply {
-            duration = ms.toLong()
-            interpolator = PageFlingSettle.QuinticOut
-            addUpdateListener { moveTo(it.animatedValue as Float) }
-            // On end or cancel alike: the next drag ends a running settle.
-            doOnEnd {
-                if (settle === it) settle = null
-                moveTo(target)
-                done()
-            }
-            start()
-        }
+        settle.start(from, target, ms.toLong(), PageFlingSettle.QuinticOut, done)
     }
 
     private fun release() {

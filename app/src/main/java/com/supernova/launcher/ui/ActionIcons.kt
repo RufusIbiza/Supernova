@@ -35,5 +35,14 @@ object ActionIcons {
         GestureAction.LAUNCH_FOLDER_ITEM -> R.drawable.ic_action_folder_item
         GestureAction.JUMP_TO_PAGE -> R.drawable.ic_action_jump_page
         GestureAction.NONE -> R.drawable.ic_action_drawer
+        GestureAction.FLASHLIGHT -> R.drawable.ic_action_flashlight
+        GestureAction.SCREENSHOT -> R.drawable.ic_action_screenshot
+        GestureAction.POWER_MENU -> R.drawable.ic_action_power
+        GestureAction.OPEN_CAMERA -> R.drawable.ic_action_camera
+        GestureAction.SHOW_ALARMS -> R.drawable.ic_action_alarm
+        GestureAction.MEDIA_PLAY_PAUSE -> R.drawable.ic_action_play_pause
+        GestureAction.MEDIA_NEXT -> R.drawable.ic_action_media_next
+        GestureAction.MEDIA_PREVIOUS -> R.drawable.ic_action_media_previous
+        GestureAction.VOLUME_PANEL -> R.drawable.ic_action_volume
     }
 }

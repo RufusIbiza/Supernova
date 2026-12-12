@@ -346,6 +346,7 @@ object Pref {
     val popupGroupShortcuts = bool("popup_group_shortcuts")
     val popupActionIcons = bool("popup_action_icons")
     val popupStyle = choice("popup_style", PopupMenuStyle.entries)
+    val popupBlur = int("popup_blur", 0..BG_BLUR_MAX)
     val popupItemsHome = text("popup_items_home")
     val popupItemsDrawer = text("popup_items_drawer")
     val dropTargets = bool("drop_targets")

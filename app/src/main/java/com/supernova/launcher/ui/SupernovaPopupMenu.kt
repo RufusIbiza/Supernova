@@ -127,7 +127,9 @@ class SupernovaPopupMenu(
     private val style: PopupMenuStyle = PopupMenuStyle.BLOCK,
     // "Visually group shortcuts": the shortcut and notification groups
     // leave the menu's slab for tile groups of their own (newTileGroup).
-    groupShortcuts: Boolean = false
+    groupShortcuts: Boolean = false,
+    // Live background blur behind the popup (0..100).
+    private val blurPercent: Int = 0
 ) {
 
     // popupActionIcons: addRow's rows go into rows of icons instead. Set
@@ -175,6 +177,8 @@ class SupernovaPopupMenu(
             content.background = null
             clipToOutline = true
             elevation = ELEVATION_DP * density
+            val cornerPx = context.dp(if (style == PopupMenuStyle.ANDROID12) 28 else 20).toFloat()
+            applyPopupBlur(this, cornerPx)
         }
         addView(
             content,
@@ -665,12 +669,14 @@ class SupernovaPopupMenu(
                 context.dp(MenuIcon.ROW_END_DP), context.dp(vPad)
             )
             if (style == PopupMenuStyle.PILLS) {
+                val cornerPx = context.dp(24).toFloat()
                 background = GradientDrawable().apply {
                     setColor(surfaceColor)
-                    cornerRadius = context.dp(24).toFloat()
+                    cornerRadius = cornerPx
                 }
                 clipToOutline = true
                 elevation = ELEVATION_DP * density
+                applyPopupBlur(this, cornerPx)
             }
             foreground = rippleDrawable()
             layoutParams = LinearLayout.LayoutParams(
@@ -716,6 +722,15 @@ class SupernovaPopupMenu(
         }
     }
 
+    private fun applyPopupBlur(view: View, cornerPx: Float) {
+        if (blurPercent <= 0 || !SamsungBlur.isSupported(context)) return
+        val radiusPx = SamsungBlur.radiusPx(blurPercent, density)
+        if (radiusPx <= 0) return
+        val alpha = android.graphics.Color.alpha(surfaceColor).coerceAtMost(BLUR_MAX_TINT_ALPHA)
+        val tint = (alpha shl 24) or (surfaceColor and 0xFFFFFF)
+        SamsungBlur.apply(view, radiusPx, tint, FloatArray(4) { cornerPx })
+    }
+
     private fun rippleDrawable(): Drawable? {
         val value = TypedValue()
         context.theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
@@ -733,6 +748,7 @@ class SupernovaPopupMenu(
         // gutter is transparent and may hang off the screen.
         private const val ELEVATION_DP = 8
         private const val SHADOW_PAD_DP = 22
+        private const val BLUR_MAX_TINT_ALPHA = 0xBF
         // The action icons: a 48dp touch target round a 20dp glyph, five a row.
         private const val ACTION_ICON_DP = 48
         private const val ACTION_ICON_PAD_DP = 14
