@@ -9,7 +9,7 @@ You can import your settings from Lawnchair, Nova or Smart Launcher to get start
 ### Additions in This Fork
 Built on top of upstream [tanujnotes/Supernova](https://github.com/tanujnotes/Supernova) (`v0.3.5`):
 
-* **Home-screen Unlock Animation** (*Home screen → Animations → Unlock animation*): Material spring fly-out for icons and widgets radiating from screen center, paired with slide-in dock and search bar, plus lockscreen-aware fade-in from black (skipped automatically when the wallpaper is already visible on the lockscreen).
+* **Home-screen Unlock Animation** (*Home screen → Animations → Unlock animation*): 8 Material spring animation styles (**Staggered from center**, **Staggered from fingerprint**, **Wave from bottom**, **Wave from top**, **Wave from center**, **Wave from fingerprint**, **Wave from outer**, **Wave from inner**) treating icons and widgets uniformly by position, paired with slide-in dock/search bar and a 5-second directional blurred wallpaper reveal mask (expanding/contracting circle or linear wipe matched to the style's origin, skipped automatically when the wallpaper is already visible on the lockscreen).
 * **Per-Icon Glass Blur & Flat Border Toggle** (*Icons & labels → Glass background*): Independent live background blur slider for icon tiles (clipped to the active icon shape) and a **Glass border** toggle to switch between shaded rim and flat glass.
 * **Custom Color for Themed Icons** (*Icons & labels → Themed icons → Custom color*): Override the system Material You palette with any custom color (with inline color swatch + toggle), including launcher action tiles such as the dock's app drawer button.
 * **Home Search Bar Enhancements** (*Home screen → Search bar*):

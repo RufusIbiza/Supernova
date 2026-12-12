@@ -523,6 +523,16 @@ object SettingsCatalogue {
                     set = { viewModel.set(Pref.unlockAnimation, it) }
                 ).waitsOn(R.string.disable_animations, noAnimations)
                     .blockedWhen(phoneAnimationsOff),
+                rows.choice(
+                    R.string.unlock_anim_style,
+                    com.supernova.launcher.ui.UnlockAnimStyle.entries,
+                    { it.unlockAnimStyle },
+                    { EnumLabels.of(it) }
+                ) { viewModel.set(Pref.unlockAnimStyle, it) }
+                    .hiddenWhen { needsOn(R.string.unlock_animation, !it.unlockAnimation) }
+                    .waitsOn(R.string.disable_animations, noAnimations)
+                    .blockedWhen(phoneAnimationsOff)
+                    .nested(),
                 SettingItem.Header(R.string.group_system),
                 // Notification bar / system chrome group (Part E).
                 SettingItem.Toggle(

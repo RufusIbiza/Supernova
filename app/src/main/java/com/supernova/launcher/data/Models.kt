@@ -611,8 +611,10 @@ data class LauncherPrefs(
     // App-launch transition style (ui/LaunchAnimation name). REVEAL is the
     // pre-phase-6 clip-reveal behavior; Adaptive icon is the default.
     val launchAnimation: LaunchAnimation = LaunchAnimation.ADAPTIVE_ICON,
-    // Play a staggered fly-out animation when unlocking the phone to home.
+    // Play an unlock transition when unlocking the phone to home.
     val unlockAnimation: Boolean = false,
+    // Style of the unlock transition (ui/UnlockAnimStyle).
+    val unlockAnimStyle: com.supernova.launcher.ui.UnlockAnimStyle = com.supernova.launcher.ui.UnlockAnimStyle.STAGGERED_CENTER,
     // System chrome: status bar hidden on the launcher, forced icon tint
     // (ui/StatusBarIcons name; AUTO follows the theme), nav bar transparency.
     val hideStatusBar: Boolean = false,

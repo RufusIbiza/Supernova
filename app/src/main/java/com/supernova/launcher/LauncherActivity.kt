@@ -1099,7 +1099,7 @@ class LauncherActivity :
                     if (onHomeNow && prefs.unlockAnimation && Animations.enabled(prefs) &&
                         !drawerKeptBehindLaunch && !editing && ::binding.isInitialized
                     ) {
-                        unlockAnimator.stage()
+                        unlockAnimator.stage(prefs.unlockAnimStyle)
                     }
                 }
                 Intent.ACTION_SCREEN_ON -> {
@@ -1112,7 +1112,9 @@ class LauncherActivity :
                         lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
                     ) {
                         if (prefs.unlockAnimation && Animations.enabled(prefs)) {
-                            binding.root.postOnAnimation { unlockAnimator.play(Animations.factor(prefs)) }
+                            binding.root.postOnAnimation {
+                                unlockAnimator.play(Animations.factor(prefs), prefs.unlockAnimStyle)
+                            }
                         } else {
                             unlockAnimator.resetImmediate()
                         }
@@ -1208,7 +1210,9 @@ class LauncherActivity :
             val locked = getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
             when {
                 unlockAnimator.hasRecentUnlock() && prefs.unlockAnimation && Animations.enabled(prefs) ->
-                    binding.root.postOnAnimation { unlockAnimator.play(Animations.factor(prefs)) }
+                    binding.root.postOnAnimation {
+                        unlockAnimator.play(Animations.factor(prefs), prefs.unlockAnimStyle)
+                    }
                 !locked -> unlockAnimator.resetImmediate()
             }
         }
@@ -1230,7 +1234,7 @@ class LauncherActivity :
             prefs.unlockAnimation && Animations.enabled(prefs) &&
             !drawerKeptBehindLaunch && !editing && ::binding.isInitialized
         ) {
-            unlockAnimator.stage()
+            unlockAnimator.stage(prefs.unlockAnimStyle)
         }
         super.onPause()
     }
@@ -2432,7 +2436,7 @@ class LauncherActivity :
         if (hasFocus && ::binding.isInitialized && unlockAnimator.isStaged) {
             val prefs = viewModel.state.value.prefs
             if (prefs.unlockAnimation && Animations.enabled(prefs)) {
-                unlockAnimator.play(Animations.factor(prefs))
+                unlockAnimator.play(Animations.factor(prefs), prefs.unlockAnimStyle)
             } else {
                 unlockAnimator.resetImmediate()
             }

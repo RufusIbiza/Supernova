@@ -427,4 +427,16 @@ object EnumLabels {
         LabelFont.SERIF -> R.string.font_serif
         LabelFont.MONOSPACE -> R.string.font_monospace
     }
+
+    @StringRes
+    fun of(style: com.supernova.launcher.ui.UnlockAnimStyle): Int = when (style) {
+        com.supernova.launcher.ui.UnlockAnimStyle.STAGGERED_CENTER -> R.string.unlock_anim_staggered_center
+        com.supernova.launcher.ui.UnlockAnimStyle.STAGGERED_FINGERPRINT -> R.string.unlock_anim_staggered_fingerprint
+        com.supernova.launcher.ui.UnlockAnimStyle.WAVE_BOTTOM -> R.string.unlock_anim_wave_bottom
+        com.supernova.launcher.ui.UnlockAnimStyle.WAVE_TOP -> R.string.unlock_anim_wave_top
+        com.supernova.launcher.ui.UnlockAnimStyle.WAVE_CENTER -> R.string.unlock_anim_wave_center
+        com.supernova.launcher.ui.UnlockAnimStyle.WAVE_FINGERPRINT -> R.string.unlock_anim_wave_fingerprint
+        com.supernova.launcher.ui.UnlockAnimStyle.WAVE_OUTER -> R.string.unlock_anim_wave_outer
+        com.supernova.launcher.ui.UnlockAnimStyle.WAVE_INNER -> R.string.unlock_anim_wave_inner
+    }
 }

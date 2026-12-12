@@ -132,6 +132,7 @@ class BackupRoundTripTest {
         animationSpeed = AnimationSpeed.FAST,
         launchAnimation = LaunchAnimation.SLIDE_UP,
         unlockAnimation = true,
+        unlockAnimStyle = com.supernova.launcher.ui.UnlockAnimStyle.WAVE_FINGERPRINT,
         dockRows = 2,
         dockBgPill = true,
         dockMargin = 16,

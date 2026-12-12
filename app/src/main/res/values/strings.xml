@@ -1068,6 +1068,15 @@
     <!-- Phase 6: launch animation -->
     <string name="launch_animation">App animation</string>
     <string name="unlock_animation">Unlock animation</string>
+    <string name="unlock_anim_style">Animation style</string>
+    <string name="unlock_anim_staggered_center">Staggered from center</string>
+    <string name="unlock_anim_staggered_fingerprint">Staggered from fingerprint</string>
+    <string name="unlock_anim_wave_bottom">Wave from bottom</string>
+    <string name="unlock_anim_wave_top">Wave from top</string>
+    <string name="unlock_anim_wave_center">Wave from center</string>
+    <string name="unlock_anim_wave_fingerprint">Wave from fingerprint</string>
+    <string name="unlock_anim_wave_outer">Wave from outer</string>
+    <string name="unlock_anim_wave_inner">Wave from inner</string>
     <string name="anim_system">System default</string>
     <!-- How an opening app appears, named for what it looks like. -->
     <string name="anim_adaptive_icon">Adaptive icon</string>
