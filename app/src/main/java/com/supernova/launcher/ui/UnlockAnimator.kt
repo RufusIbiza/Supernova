@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import com.supernova.launcher.databinding.ActivityLauncherBinding
@@ -68,33 +69,7 @@ class UnlockAnimator(private val binding: ActivityLauncherBinding) {
         scrim.alpha = 1f
         scrim.visibility = View.VISIBLE
 
-        val rootLoc = IntArray(2).also(root::getLocationOnScreen)
-        val centerX = rootLoc[0] + root.width / 2f
-        val centerY = rootLoc[1] + root.height / 2f
-
-        val canvas = binding.workspacePager.currentWorkspaceCanvas()
-        if (canvas != null) {
-            val loc = IntArray(2)
-            for (i in 0 until canvas.childCount) {
-                val child = canvas.getChildAt(i)
-                if (child.visibility != View.VISIBLE || child is WidgetResizeFrame) continue
-                child.getLocationOnScreen(loc)
-                val itemCx = loc[0] + child.width / 2f
-                val itemCy = loc[1] + child.height / 2f
-                child.translationX = centerX - itemCx
-                child.translationY = centerY - itemCy
-                child.scaleX = 0f
-                child.scaleY = 0f
-                child.alpha = 0f
-                if (child is IconTileLayout) {
-                    stagedIcons.add(child)
-                } else {
-                    stagedWidgets.add(child)
-                }
-            }
-            // Sort icons closest-to-center first so they radiate outward smoothly.
-            stagedIcons.sortBy { v -> hypot(v.translationX.toDouble(), v.translationY.toDouble()) }
-        }
+        stageCanvas(binding.workspacePager.currentWorkspaceCanvas())
 
         val density = root.resources.displayMetrics.density
         val bottomSlide = (binding.dockBar.height.takeIf { it > 0 }?.toFloat() ?: (DOCK_FALLBACK_DP * density)) +
@@ -120,6 +95,51 @@ class UnlockAnimator(private val binding: ActivityLauncherBinding) {
         root.invalidate()
     }
 
+    // Called when WorkspacePagerAdapter rebinds a page while the phone is
+    // locked (e.g. notification badge or dynamic icon updates). Re-stages the
+    // newly created icon views immediately so they stay hidden until unlock.
+    fun onPageBound(canvas: ViewGroup) {
+        if (!staged) return
+        if (canvas !== binding.workspacePager.currentWorkspaceCanvas()) return
+        stageCanvas(canvas)
+    }
+
+    private fun stageCanvas(canvas: ViewGroup?) {
+        stagedIcons.clear()
+        stagedWidgets.clear()
+        val root = binding.root
+        if (canvas == null || root.width == 0 || root.height == 0) return
+
+        val rootLoc = IntArray(2).also(root::getLocationOnScreen)
+        val centerX = rootLoc[0] + root.width / 2f
+        val centerY = rootLoc[1] + root.height / 2f
+        val canvasLoc = IntArray(2).also(canvas::getLocationOnScreen)
+
+        for (i in 0 until canvas.childCount) {
+            val child = canvas.getChildAt(i)
+            if (child.visibility != View.VISIBLE || child is WidgetResizeFrame) continue
+            // Use layout bounds relative to canvas so already-staged views
+            // (with scale=0 and non-zero translation) still compute their
+            // true resting center.
+            if (child.width > 0 && child.height > 0) {
+                val itemCx = canvasLoc[0] + child.left + child.width / 2f
+                val itemCy = canvasLoc[1] + child.top + child.height / 2f
+                child.translationX = centerX - itemCx
+                child.translationY = centerY - itemCy
+            }
+            child.scaleX = 0f
+            child.scaleY = 0f
+            child.alpha = 0f
+            if (child is IconTileLayout) {
+                stagedIcons.add(child)
+            } else {
+                stagedWidgets.add(child)
+            }
+        }
+        // Sort icons closest-to-center first so they radiate outward smoothly.
+        stagedIcons.sortBy { v -> hypot(v.translationX.toDouble(), v.translationY.toDouble()) }
+    }
+
     // Called when ACTION_SCREEN_ON fires. If the user doesn't unlock within
     // LOCKSCREEN_GRACE_MS, they are viewing/interacting with the lockscreen
     // (where the wallpaper is already visible), so we drop the black scrim.
@@ -142,6 +162,11 @@ class UnlockAnimator(private val binding: ActivityLauncherBinding) {
         mainHandler.removeCallbacks(dropScrimIfOnLockscreen)
         staged = false
         unlockedAt = 0L
+
+        // Re-scan the current canvas right before animating so any icons
+        // recreated while the phone was locked (and now laid out) get their
+        // exact center offsets and animate alongside widgets and chrome.
+        stageCanvas(binding.workspacePager.currentWorkspaceCanvas())
 
         val bgMs = (BG_MS * speed).toLong().coerceAtLeast(1L)
         val iconMs = (ICON_MS * speed).toLong().coerceAtLeast(1L)

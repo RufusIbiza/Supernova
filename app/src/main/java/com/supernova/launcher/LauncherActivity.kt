@@ -6013,6 +6013,9 @@ class LauncherActivity :
             page.onRoomChanged = { onCanvasRoomChanged() }
         }
         widgets.onPageBound(canvas)
+        if (::binding.isInitialized && unlockAnimator.isStaged) {
+            unlockAnimator.onPageBound(canvas)
+        }
     }
 
     // Hands a tap on the home screen to the wallpaper (#379). A live
