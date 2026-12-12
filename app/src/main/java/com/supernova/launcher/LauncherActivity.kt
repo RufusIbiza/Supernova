@@ -1251,6 +1251,7 @@ class LauncherActivity :
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        com.supernova.launcher.ui.MenuMotion.recordTouch(ev)
         if (holdOrGuardTouch(ev)) return true
         // A press on the home screen: a home press after it is the user's
         // own, not the close of an unlock prompt that just went (#135).
@@ -3716,7 +3717,9 @@ class LauncherActivity :
             cardBackground = viewModel.state.value.prefs.popupCardBg,
             style = viewModel.state.value.prefs.popupStyle,
             groupShortcuts = viewModel.state.value.prefs.popupGroupShortcuts,
-            blurPercent = viewModel.state.value.prefs.popupBlur
+            blurPercent = viewModel.state.value.prefs.popupBlur,
+            shadow = viewModel.state.value.prefs.popupShadow,
+            animStyle = viewModel.state.value.prefs.popupAnimStyle.takeIf { viewModel.state.value.prefs.popupAnimate }
         )
         menu.actionIcons = forItem && viewModel.state.value.prefs.popupActionIcons
         // Same dismiss contract PopupMenu had; the armed-drag interplay

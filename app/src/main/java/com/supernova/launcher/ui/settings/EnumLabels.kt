@@ -280,6 +280,12 @@ object EnumLabels {
     }
 
     @StringRes
+    fun of(value: com.supernova.launcher.ui.PopupAnimStyle): Int = when (value) {
+        com.supernova.launcher.ui.PopupAnimStyle.SPRING -> R.string.popup_anim_spring
+        com.supernova.launcher.ui.PopupAnimStyle.SLIDE -> R.string.popup_anim_slide
+    }
+
+    @StringRes
     fun of(value: com.supernova.launcher.ui.DrawerScrollStyle): Int = when (value) {
         com.supernova.launcher.ui.DrawerScrollStyle.SCROLLBAR -> R.string.drawer_scroll_scrollbar
         com.supernova.launcher.ui.DrawerScrollStyle.ALPHABET -> R.string.drawer_scroll_alphabet

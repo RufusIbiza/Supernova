@@ -109,6 +109,7 @@ class SettingsPreviewView @JvmOverloads constructor(
     // Dock: whether its background runs to the edges with square bottom
     // corners (behind the navigation bar, or not inset).
     private var dockSquareBottom = false
+    private var dockGridBar: com.supernova.launcher.ui.DockGridLayout? = null
     // Folder window: its cells, re-sized as the icon size bar moves, the
     // column count they were laid out for, and the app count by the name.
     private val folderCells = mutableListOf<View>()
@@ -153,6 +154,7 @@ class SettingsPreviewView @JvmOverloads constructor(
         listIconViews.clear()
         homeRow = null
         dockSquareBottom = false
+        dockGridBar = null
         folderCells.clear()
         folderColumnCount = 0
         folderNameRow = null
@@ -316,9 +318,17 @@ class SettingsPreviewView @JvmOverloads constructor(
             surfaceBg, withAlpha(storedAlpha(prefs, SurfaceId.DOCK) ?: prefs.dockBgOpacity)
         )
         // The radius bar ticks here too.
-        if (prefs.dockBgStyle == DockBgStyle.ROUNDED) roundDock(dp(prefs.dockBgRadius).toFloat())
+        if (prefs.dockBgStyle == DockBgStyle.ROUNDED) {
+            roundDock(dp(com.supernova.launcher.ui.DockPill.radiusDp(prefs)).toFloat())
+        }
+        val rows = com.supernova.launcher.data.DockRows.rows(prefs)
+        val shown = com.supernova.launcher.data.DockRows.perPage(prefs)
+        dockGridBar?.let { grid ->
+            grid.columns = prefs.dockCount.coerceAtLeast(1)
+            grid.rows = rows
+        }
         slotViews.forEachIndexed { index, slot ->
-            slot.visibility = if (index < prefs.dockCount) VISIBLE else GONE
+            slot.visibility = if (index < shown) VISIBLE else GONE
         }
         sizeIcons(
             if (prefs.dockMatchDesktop) prefs.iconScale * desktopDrawnFit(prefs) else prefs.dockIconScale
@@ -439,6 +449,7 @@ class SettingsPreviewView @JvmOverloads constructor(
         apps.take(ICON_ROW_APPS).forEachIndexed { index, (app, icon) ->
             icons.addView(iconColumn(icon, app.label), slotParams())
             val image = iconViews.last()
+            com.supernova.launcher.ui.SamsungBlur.applyIconBlur(image, dp(ICON_BASE_DP) * prefs.iconScale, prefs)
             when (index) {
                 1 -> {
                     badgeIcon = image
@@ -461,7 +472,8 @@ class SettingsPreviewView @JvmOverloads constructor(
     private fun popupPreview(prefs: LauncherPrefs, apps: List<Pair<LaunchableApp, Drawable>>): View {
         val menu = com.supernova.launcher.ui.SupernovaPopupMenu(
             context, Styles.resolve(context, prefs).of(SurfaceId.POPUP), speed = 0f,
-            cardBackground = prefs.popupCardBg, style = prefs.popupStyle, groupShortcuts = prefs.popupGroupShortcuts
+            cardBackground = prefs.popupCardBg, style = prefs.popupStyle, groupShortcuts = prefs.popupGroupShortcuts,
+            blurPercent = prefs.popupBlur, shadow = prefs.popupShadow
         )
         menu.actionIcons = prefs.popupActionIcons
         if (prefs.popupNotifications) {
@@ -729,21 +741,48 @@ class SettingsPreviewView @JvmOverloads constructor(
         val bg = prefs.dockBgStyle != DockBgStyle.NONE
         val behindNav = bg && prefs.dockBgBehindNav
         val fullBleed = bg && !prefs.dockBgPadding && !behindNav
-        dockSquareBottom = behindNav || fullBleed
+        dockSquareBottom = com.supernova.launcher.ui.DockPill.squareBottom(prefs, behindNav || fullBleed)
         val nav = navBarInset()
-        val bar = newRow()
+        val bar = com.supernova.launcher.ui.DockGridLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            columns = prefs.dockCount.coerceAtLeast(1)
+            rows = com.supernova.launcher.data.DockRows.rows(prefs)
+        }
+        dockGridBar = bar
+        val density = resources.displayMetrics.density
         val bgPadV = if (bg) dp(DOCK_BG_PADDING_V_DP) else 0
+        val padH = com.supernova.launcher.ui.DockPill.paddingPx(prefs.dockPaddingH, 0, density)
+        val padV = com.supernova.launcher.ui.DockPill.paddingPx(prefs.dockPaddingV, bgPadV, density)
         bar.setPadding(
-            dp(prefs.dockPaddingH), dp(prefs.dockPaddingV) + bgPadV,
-            dp(prefs.dockPaddingH), dp(prefs.dockPaddingV) + bgPadV + if (behindNav) nav else 0
+            padH, padV,
+            padH, padV + if (behindNav) nav else 0
         )
         dockBackground(prefs, resolved)?.let { drawable ->
             surfaceBg = drawable
             bar.background = drawable
         }
-        // Every slot the dock can have, Big grid's included; binding shows
-        // dockCount of them.
-        val slots = com.supernova.launcher.data.GridLimits.DOCK_BIG
+        if (bg && prefs.dockBgBlur > 0 && com.supernova.launcher.ui.SamsungBlur.isSupported(context)) {
+            val blurPx = com.supernova.launcher.ui.SamsungBlur.radiusPx(prefs.dockBgBlur, density)
+            if (blurPx > 0) {
+                val r = when {
+                    prefs.dockBgStyle != DockBgStyle.ROUNDED -> 0f
+                    prefs.dockBgPill -> dp(44).toFloat()
+                    else -> dp(prefs.dockBgRadius).toFloat()
+                }
+                val b = if (dockSquareBottom) 0f else r
+                com.supernova.launcher.ui.SamsungBlur.apply(
+                    bar, blurPx, resolved.surface, floatArrayOf(r, r, b, b)
+                )
+            }
+        }
+        // Every slot the dock can have, Big grid's and multi-row included.
+        val slots = maxOf(
+            com.supernova.launcher.data.GridLimits.DOCK_BIG,
+            com.supernova.launcher.data.DockRows.perPage(prefs)
+        )
         val own = ownDock(prefs, viewModel)
         val apps by lazy { sampleApps(viewModel, slots) }
         repeat(slots) { index ->
@@ -751,15 +790,16 @@ class SettingsPreviewView @JvmOverloads constructor(
             // A dock item's own padding, which its box stays inside, so a
             // big icon stops growing where the dock's does.
             val column = iconColumn(icon, label, keepInsideSlot = true)
-            val padV = dp(DOCK_SLOT_PADDING_V_DP + DOCK_ITEM_PADDING_V_DP)
-            column.setPadding(dp(DOCK_ITEM_PADDING_H_DP), padV, dp(DOCK_ITEM_PADDING_H_DP), padV)
+            val iconPadV = dp(DOCK_SLOT_PADDING_V_DP + DOCK_ITEM_PADDING_V_DP)
+            column.setPadding(dp(DOCK_ITEM_PADDING_H_DP), iconPadV, dp(DOCK_ITEM_PADDING_H_DP), iconPadV)
             slotViews += column
             bar.addView(column, slotParams())
         }
-        addDockContent(bar, side = if (!bg || dockSquareBottom) 0 else dp(DOCK_SIDE_MARGIN_DP), bottom = when {
+        val marginPx = dp(prefs.dockMargin)
+        addDockContent(bar, side = if (!bg || behindNav || fullBleed) 0 else marginPx, bottom = when {
             behindNav -> 0
             fullBleed -> nav
-            else -> nav + dp(DOCK_SIDE_MARGIN_DP)
+            else -> nav + marginPx
         })
     }
 
@@ -827,7 +867,7 @@ class SettingsPreviewView @JvmOverloads constructor(
     ): Drawable? {
         val radius = when (prefs.dockBgStyle) {
             DockBgStyle.NONE -> return null
-            DockBgStyle.ROUNDED -> dp(prefs.dockBgRadius).toFloat()
+            DockBgStyle.ROUNDED -> dp(com.supernova.launcher.ui.DockPill.radiusDp(prefs)).toFloat()
             DockBgStyle.SQUARE -> 0f
         }
         return com.supernova.launcher.ui.theme.SurfaceShapes.background(
@@ -928,11 +968,21 @@ class SettingsPreviewView @JvmOverloads constructor(
         )
         folderCardBg = background
 
+        val spacing = com.supernova.launcher.ui.FolderSpacing.of(prefs)
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackground(background)
-            val pad = dp(FOLDER_CARD_PAD_DP)
-            setPadding(pad, pad, pad, pad)
+            setPadding(dp(spacing.cardPadH), dp(spacing.cardPadV), dp(spacing.cardPadH), dp(spacing.cardPadV))
+        }
+        val folderBlur = com.supernova.launcher.data.GlassPrefs.folderBlur(prefs)
+        if (folderBlur > 0 && com.supernova.launcher.ui.SamsungBlur.isSupported(context)) {
+            val blurPx = com.supernova.launcher.ui.SamsungBlur.radiusPx(folderBlur, density)
+            if (blurPx > 0) {
+                val r = (style.cornerRadii?.firstOrNull() ?: DEFAULT_FOLDER_RADIUS_DP) * density
+                com.supernova.launcher.ui.SamsungBlur.apply(
+                    card, blurPx, resolved.surface, radiiPx ?: floatArrayOf(r, r, r, r)
+                )
+            }
         }
         folderCard = card
 
@@ -957,8 +1007,14 @@ class SettingsPreviewView @JvmOverloads constructor(
                 val column = iconColumn(icon.copied(), app.label, keepInsideSlot = true)
                 // A member tile's own padding (item_icon.xml), which its
                 // icon stays inside.
-                val inset = dp(HOME_ITEM_PADDING_DP)
-                column.setPadding(inset, inset, inset, inset)
+                val baseInset = dp(HOME_ITEM_PADDING_DP)
+                val insetH = com.supernova.launcher.ui.FolderPopup.tilePadPx(
+                    baseInset, com.supernova.launcher.ui.FolderPopup.cellPadPx(context, spacing.paddingH)
+                )
+                val insetV = com.supernova.launcher.ui.FolderPopup.tilePadPx(
+                    baseInset, com.supernova.launcher.ui.FolderPopup.cellPadPx(context, spacing.paddingV)
+                )
+                column.setPadding(insetH, insetV, insetH, insetV)
                 slotViews += column
                 folderCells += column
                 cells.addView(column, LinearLayout.LayoutParams(cell, LinearLayout.LayoutParams.WRAP_CONTENT))

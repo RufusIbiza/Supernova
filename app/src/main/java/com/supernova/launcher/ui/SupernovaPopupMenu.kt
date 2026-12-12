@@ -111,6 +111,14 @@ enum class PopupMenuStyle {
     }
 }
 
+@kotlinx.serialization.Serializable(with = PopupAnimStyle.Names::class)
+enum class PopupAnimStyle {
+    SPRING,
+    SLIDE;
+
+    object Names : SettingEnumSerializer<PopupAnimStyle>("PopupAnimStyle", entries, SPRING)
+}
+
 // Where an action goes among a menu's actions, whatever order they are
 // added in: what takes the item away (Remove, Uninstall) always ends them,
 // with App info right before it.
@@ -129,7 +137,9 @@ class SupernovaPopupMenu(
     // leave the menu's slab for tile groups of their own (newTileGroup).
     groupShortcuts: Boolean = false,
     // Live background blur behind the popup (0..100).
-    private val blurPercent: Int = 0
+    private val blurPercent: Int = 0,
+    private val shadow: Boolean = true,
+    private val animStyle: PopupAnimStyle? = PopupAnimStyle.SPRING
 ) {
 
     // popupActionIcons: addRow's rows go into rows of icons instead. Set
@@ -170,15 +180,44 @@ class SupernovaPopupMenu(
     // and the shadow follows the slab's rounded outline. PILLS has no slab -
     // each row is its own floating pill - so those rows carry their own lift
     // instead, and a shadow here would draw a rectangle behind the gaps.
+    private var motionHandle: MenuMotion.Handle? = null
+
+    private fun bandOf(view: View): IntRange {
+        val cardLoc = IntArray(2).also(scroller::getLocationInWindow)
+        val rowLoc = IntArray(2).also(view::getLocationInWindow)
+        val top = rowLoc[1] - cardLoc[1]
+        return top..(top + view.height)
+    }
+
+    private fun pickAndDismiss(view: View, onClick: () -> Unit) {
+        val handle = motionHandle
+        if (handle != null) {
+            handle.dismiss(tappedBand = bandOf(view), onFinished = onClick)
+        } else {
+            popup.dismiss()
+            onClick()
+        }
+    }
+
+    private fun applyShadowOutline(view: View, cornerPx: Float) {
+        view.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, cornerPx)
+                outline.alpha = if (shadow) 1f else 0f
+            }
+        }
+        view.clipToOutline = true
+        view.elevation = if (shadow) ELEVATION_DP * density else 0f
+    }
+
     private val scroller = ScrollView(context).apply {
         isVerticalScrollBarEnabled = false
         if (style != PopupMenuStyle.PILLS) {
             background = content.background
             content.background = null
-            clipToOutline = true
-            elevation = ELEVATION_DP * density
             val cornerPx = context.dp(if (style == PopupMenuStyle.ANDROID12) 28 else 20).toFloat()
             applyPopupBlur(this, cornerPx)
+            applyShadowOutline(this, cornerPx)
         }
         addView(
             content,
@@ -431,10 +470,7 @@ class SupernovaPopupMenu(
             foreground = rippleDrawable()
             contentDescription = label
             androidx.appcompat.widget.TooltipCompat.setTooltipText(this, label)
-            setOnClickListener {
-                dismiss()
-                onClick()
-            }
+            setOnClickListener { pickAndDismiss(this, onClick) }
             layoutParams = LinearLayout.LayoutParams(context.dp(ACTION_ICON_DP), context.dp(ACTION_ICON_DP))
         }
         strip.addView(button)
@@ -604,12 +640,29 @@ class SupernovaPopupMenu(
         // long-press). The card fills the window, so its coordinates are the
         // window's too.
         val appWindow = (context as? android.app.Activity)?.window?.decorView ?: anchor
+        val cornerPx = context.dp(if (style == PopupMenuStyle.ANDROID12) 28 else 20).toFloat()
+        // Intercept outside touches so we animate the live window (and its
+        // SamsungBlur background) out before PopupWindow tears it down.
+        popup.setTouchInterceptor { _, event ->
+            if (event.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE) {
+                // Defer 1 looper turn so LauncherActivity.dispatchTouchEvent
+                // records the cancel tap's exact rawX/rawY first.
+                scroller.post { dismiss() }
+                true
+            } else {
+                false
+            }
+        }
         // Out of the touch, or the anchor's middle, along the edge it faces.
-        MenuMotion.show(
+        motionHandle = MenuMotion.show(
             popup,
+            card = scroller,
+            cornerPx = cornerPx,
             pivotX = pad + (originX - cardLeft).coerceIn(0f, cardWidth.toFloat()),
             pivotY = pad + if (above) cardHeight.toFloat() else 0f,
-            speed = speed
+            fromAbove = above,
+            speed = speed,
+            style = animStyle
         ) {
             popup.showAtLocation(appWindow, Gravity.NO_GRAVITY, cardLeft - pad, cardTop - pad)
         }
@@ -617,7 +670,10 @@ class SupernovaPopupMenu(
         return this
     }
 
-    fun dismiss() = popup.dismiss()
+    fun dismiss() {
+        val handle = motionHandle
+        if (handle != null) handle.dismiss() else popup.dismiss()
+    }
 
     private fun beginGroup(group: Group) {
         // Pills separate rows by their own margins; no dividers or cards.
@@ -674,9 +730,8 @@ class SupernovaPopupMenu(
                     setColor(surfaceColor)
                     cornerRadius = cornerPx
                 }
-                clipToOutline = true
-                elevation = ELEVATION_DP * density
                 applyPopupBlur(this, cornerPx)
+                applyShadowOutline(this, cornerPx)
             }
             foreground = rippleDrawable()
             layoutParams = LinearLayout.LayoutParams(
@@ -688,10 +743,7 @@ class SupernovaPopupMenu(
                     bottomMargin = context.dp(2)
                 }
             }
-            setOnClickListener {
-                dismiss()
-                onClick()
-            }
+            setOnClickListener { pickAndDismiss(this, onClick) }
         }
         row.addView(iconView)
         row.addView(
@@ -746,8 +798,8 @@ class SupernovaPopupMenu(
         // gutter that merely looks roomy cuts the gradient off mid-fade,
         // leaving a hard line under the menu. Overshooting is free - the
         // gutter is transparent and may hang off the screen.
-        private const val ELEVATION_DP = 8
-        private const val SHADOW_PAD_DP = 22
+        private const val ELEVATION_DP = 12
+        private const val SHADOW_PAD_DP = 24
         private const val BLUR_MAX_TINT_ALPHA = 0xBF
         // The action icons: a 48dp touch target round a 20dp glyph, five a row.
         private const val ACTION_ICON_DP = 48

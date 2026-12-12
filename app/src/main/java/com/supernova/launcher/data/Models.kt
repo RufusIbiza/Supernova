@@ -589,6 +589,11 @@ data class LauncherPrefs(
     val popupStyle: PopupMenuStyle = PopupMenuStyle.BLOCK,
     // Live background blur behind long-press popup & choice menus (0..100).
     val popupBlur: Int = 0,
+    // Animate long-press & choice menus, and the animation style (Spring or Slide).
+    val popupAnimate: Boolean = true,
+    val popupAnimStyle: com.supernova.launcher.ui.PopupAnimStyle = com.supernova.launcher.ui.PopupAnimStyle.SPRING,
+    // Drop shadow under long-press & choice menus.
+    val popupShadow: Boolean = true,
     // Optional popup rows (ui/SupernovaPopupMenu PopupRows tokens, comma
     // joined). "" = defaults; "NONE" = explicitly none.
     val popupItemsHome: String = "",

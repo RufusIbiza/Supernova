@@ -2092,6 +2092,22 @@ object SettingsCatalogue {
                         else context.getString(R.string.opacity_percent, it)
                     },
                     visibleIf = { com.supernova.launcher.ui.SamsungBlur.isSupported(context) }
+                ),
+                SettingItem.Toggle(
+                    R.string.popup_animate,
+                    get = { it.popupAnimate },
+                    set = { viewModel.set(Pref.popupAnimate, it) }
+                ),
+                rows.choice(
+                    R.string.popup_anim_style, com.supernova.launcher.ui.PopupAnimStyle.entries,
+                    { it.popupAnimStyle }, { EnumLabels.of(it) }
+                ) { viewModel.set(Pref.popupAnimStyle, it) }
+                    .hiddenWhen { needsOn(R.string.popup_animate, !it.popupAnimate) }
+                    .nested(),
+                SettingItem.Toggle(
+                    R.string.popup_shadow,
+                    get = { it.popupShadow },
+                    set = { viewModel.set(Pref.popupShadow, it) }
                 )
             )
         ),

@@ -1051,6 +1051,11 @@
     <string name="reset_page_nothing">Everything on this page is already at its default</string>
     <string name="widget_blur_panel_title">Blur panel</string>
     <string name="widget_blur_panel_description">A live blurred glass panel to place behind icons or widgets</string>
+    <string name="popup_animate">Animate long-press menu</string>
+    <string name="popup_anim_style">Animation style</string>
+    <string name="popup_anim_spring">Spring</string>
+    <string name="popup_anim_slide">Slide</string>
+    <string name="popup_shadow">Drop shadow</string>
     <string name="settings_launcher_label">Supernova Settings</string>
     <string name="lock_method">Screen lock method</string>
     <string name="lock_method_accessibility">Accessibility service</string>

@@ -70,7 +70,8 @@ class DrawerSortBars(
         ChoiceMenu.show(
             anchor, 0f, popupSurface(prefs), orders.map { context.getString(EnumLabels.of(it)) },
             selected = orders.indexOf(prefs.drawerSort), speed = Animations.factor(prefs),
-            alignToAnchorEnd = true, blurPercent = prefs.popupBlur
+            alignToAnchorEnd = true, blurPercent = prefs.popupBlur,
+            shadow = prefs.popupShadow, animStyle = prefs.popupAnimStyle.takeIf { prefs.popupAnimate }
         ) { index -> viewModel.set(Pref.drawerSort, orders[index]) }
     }
 

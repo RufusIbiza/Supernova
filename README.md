@@ -16,6 +16,10 @@ Built on top of upstream [tanujnotes/Supernova](https://github.com/tanujnotes/Su
   * **Open Google search on tap**: Tap the desktop search bar to jump straight into Google Search (Nova-style) while keeping app search in the app drawer.
   * **Background blur**: Independent flat live blur behind the desktop search bar.
 * **Smooth Full-Screen Folder Blur & Scrim**: Folder open/close transitions animate both the background dimming scrim and a single-pass full-screen live blur 1:1 with the folder reveal animation (with flicker-free close on One UI).
+* **Long-Press Menu Animations & Drop Shadow** (*Long-press menu*):
+  * **Animate long-press menu** (**Spring** or **Slide** style): Material You spring bounce or slide entrance, rounded-corner top/bottom clip collapse onto tapped options, and inertia exit scaling toward the cancel-tap location — keeping live menu blur attached throughout.
+  * **Drop shadow**: Independent toggle for rounded drop shadows under long-press and choice menus (including over live blur).
+* **Updated Settings Previews**: Live previews in Settings reflect icon glass blur, popup blur & drop shadow, multi-row & pill-shaped dock, dock margin, and folder padding/margins.
 * **GestureNavContract Return-to-Icon Support**: Implements Android's `gesture_nav_contract_v1` return-to-icon animation handshake for home gestures on supporting launchers/ROMs.
 * All new preferences are included in Supernova's backup export/import.
 

@@ -66,8 +66,8 @@ object ChoiceMenu {
     // roomy cuts the gradient off mid-fade - a hard line under the card, which
     // is worse than no shadow at all. It costs nothing to overshoot: the
     // gutter is transparent, and the window is free to hang off the screen.
-    private const val ELEVATION_DP = 8
-    private const val SHADOW_PAD_DP = 22
+    private const val ELEVATION_DP = 12
+    private const val SHADOW_PAD_DP = 24
     private const val MIN_HEIGHT_DP = 96
     private const val BLUR_MAX_TINT_ALPHA = 0xBF
 
@@ -100,6 +100,8 @@ object ChoiceMenu {
         icons: List<MenuIcon>? = null,
         // Live background blur behind the menu (0..100).
         blurPercent: Int = 0,
+        shadow: Boolean = true,
+        animStyle: PopupAnimStyle? = PopupAnimStyle.SPRING,
         onPick: (Int) -> Unit
     ) {
         val context = anchor.context
@@ -130,20 +132,26 @@ object ChoiceMenu {
 
         // The card carries the background, the rounded outline and the lift,
         // so the shadow follows the menu's actual shape.
+        val cornerPx = context.dp(CORNER_DP).toFloat()
         val card = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
             background = content.background
-            clipToOutline = true
-            elevation = ELEVATION_DP * density
             if (blurPercent > 0 && SamsungBlur.isSupported(context)) {
                 val radiusPx = SamsungBlur.radiusPx(blurPercent, density)
                 if (radiusPx > 0) {
                     val alpha = android.graphics.Color.alpha(surface.surface).coerceAtMost(BLUR_MAX_TINT_ALPHA)
                     val tint = (alpha shl 24) or (surface.surface and 0xFFFFFF)
-                    val cornerPx = context.dp(CORNER_DP).toFloat()
                     SamsungBlur.apply(this, radiusPx, tint, FloatArray(4) { cornerPx })
                 }
             }
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, cornerPx)
+                    outline.alpha = if (shadow) 1f else 0f
+                }
+            }
+            clipToOutline = true
+            elevation = if (shadow) ELEVATION_DP * density else 0f
             addView(
                 content.apply { background = null },
                 LinearLayout.LayoutParams(
@@ -189,13 +197,42 @@ object ChoiceMenu {
         }
         current = popup
 
+        var motionHandle: MenuMotion.Handle? = null
+        popup.setTouchInterceptor { _, event ->
+            val outside = event.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE || (
+                event.actionMasked == android.view.MotionEvent.ACTION_DOWN && (
+                    event.x < card.left || event.x > card.right || event.y < card.top || event.y > card.bottom
+                    )
+                )
+            if (outside) {
+                val hasRaw = event.actionMasked == android.view.MotionEvent.ACTION_DOWN
+                motionHandle?.dismiss(
+                    cancelRawX = if (hasRaw) event.rawX else null,
+                    cancelRawY = if (hasRaw) event.rawY else null
+                ) ?: popup.dismiss()
+                true
+            } else {
+                false
+            }
+        }
         labels.forEachIndexed { index, label ->
             val swatch = swatches?.let { Swatch(it.getOrNull(index)) }
             val option = Option(label, index == selected, swatch, icons?.get(index))
-            content.addView(row(context, surface, option, density) {
-                popup.dismiss()
-                onPick(index)
-            })
+            lateinit var rowView: View
+            rowView = row(context, surface, option, density) {
+                val cardLoc = IntArray(2).also(card::getLocationInWindow)
+                val rowLoc = IntArray(2).also(rowView::getLocationInWindow)
+                val top = rowLoc[1] - cardLoc[1]
+                val band = top..(top + rowView.height)
+                val handle = motionHandle
+                if (handle != null) {
+                    handle.dismiss(tappedBand = band) { onPick(index) }
+                } else {
+                    popup.dismiss()
+                    onPick(index)
+                }
+            }
+            content.addView(rowView)
         }
 
         // Placed by absolute window position rather than as a drop-down: the
@@ -243,11 +280,16 @@ object ChoiceMenu {
         // Out of what opened it: the touch, or the row's end, where its
         // chevron is.
         val originX = if (alignToAnchorEnd) (location[0] + anchor.width).toFloat() else touchX
-        MenuMotion.show(
+        val py = pivotY(span, cardTop, cardHeight)
+        motionHandle = MenuMotion.show(
             popup,
+            card = card,
+            cornerPx = cornerPx,
             pivotX = pad + (originX - clampedLeft).coerceIn(0f, cardWidth.toFloat()),
-            pivotY = pad + pivotY(span, cardTop, cardHeight),
-            speed = speed
+            pivotY = pad + py,
+            fromAbove = py > cardHeight / 2f,
+            speed = speed,
+            style = animStyle
         ) {
             popup.showAtLocation(anchor, Gravity.NO_GRAVITY, clampedLeft - pad, cardTop - pad)
         }
@@ -410,7 +452,8 @@ object ChoiceMenu {
                 .of(com.supernova.launcher.ui.theme.SurfaceId.POPUP),
             actions.map { it.label }, selected = -1, speed = Animations.factor(prefs),
             alignToAnchorEnd = at == null, touchY = at?.y, icons = actions.map { it.icon },
-            blurPercent = prefs.popupBlur
+            blurPercent = prefs.popupBlur, shadow = prefs.popupShadow,
+            animStyle = prefs.popupAnimStyle.takeIf { prefs.popupAnimate }
         ) { actions[it].run() }
     }
 

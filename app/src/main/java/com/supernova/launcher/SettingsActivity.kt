@@ -2467,6 +2467,8 @@ class SettingsActivity : AppCompatActivity() {
             alignToAnchorEnd = true,
             swatches = extras.swatches,
             blurPercent = viewModel.state.value.prefs.popupBlur,
+            shadow = viewModel.state.value.prefs.popupShadow,
+            animStyle = viewModel.state.value.prefs.popupAnimStyle.takeIf { viewModel.state.value.prefs.popupAnimate },
             onPick = onPick
         )
     }
